@@ -41,7 +41,7 @@ function headline(failed: boolean, loaded: boolean, best: Pool | null, amount: s
 }
 
 export default function Earn() {
-  const { source, catalog, amount, setAmountText, testnet, network, wallet } = useSession();
+  const { source, catalog, amount, setAmountText, testnet, network, wallet, logActivity } = useSession();
   const feed = useYields();
   const [picking, setPicking] = useState(false);
   const [moves, setMoves] = useState(0);
@@ -63,7 +63,7 @@ export default function Earn() {
 
   const venues = paying.map(venueOf).filter((venue, index, all): venue is EarnVenue => venue !== null && all.findIndex((other) => other?.contract === venue.contract) === index);
   const deposits = useDeposits({ network, address: wallet.address, source, venues, refreshKey: moves });
-  const earn = useEarn({ network, address: wallet.address, source, onDone: () => { wallet.reload(); setMoves((count) => count + 1); } });
+  const earn = useEarn({ network, address: wallet.address, source, onDone: (hash) => { logActivity(hash); wallet.reload(); setMoves((count) => count + 1); } });
   const deposit = (pool: Pool, venue: EarnVenue, sum = amount) => {
     if (!wallet.address) return wallet.connect();
     if (sum) earn.open({ venue, direction: "in", amount: sum, rate: pool.apy });

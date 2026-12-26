@@ -1,6 +1,9 @@
 import { Coin, SourceCoin, UnknownCoin } from "~/components/Coin";
 import { FaucetBanner } from "~/components/FaucetBanner";
+import { Icon } from "~/components/Icon";
 import { Stage } from "~/components/Stage";
+import { useActivity } from "~/hooks/useActivity";
+import type { ActivityEntry, Sum } from "~/lib/activity";
 import { capitalized, formatTokens, locale } from "~/lib/format";
 import type { Account, Catalog } from "~/lib/stellar/types";
 import { useSession } from "~/session";
@@ -30,8 +33,18 @@ function statusText(connected: boolean, account: Account | null | undefined) {
   return "";
 }
 
+const sumText = (sum: Sum) => formatTokens(Number(sum.amount), null, locale()).text + " " + sum.code;
+
+function actionText({ kind, paid, got }: ActivityEntry): string {
+  if (kind === "deposit") return "Deposited " + (paid ? sumText(paid) : "");
+  if (kind === "withdraw") return "Withdrew " + (got ? sumText(got) : "");
+  return got ? "Bought " + sumText(got) + (paid ? " for " + sumText(paid) : "") : "Ordered stock for " + (paid ? sumText(paid) : "");
+}
+
 export default function Holdings() {
-  const { catalog, wallet } = useSession();
+  const { config, catalog, network, networkId, wallet, activityKey } = useSession();
+  const activity = useActivity({ api: config.api, network: networkId, wallet: wallet.address, refreshKey: activityKey });
+  const day = new Intl.DateTimeFormat(locale(), { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
   const connected = Boolean(wallet.address);
   const lines = holdingsOf(wallet.account, catalog);
   const status = statusText(connected, wallet.account);
@@ -52,6 +65,21 @@ export default function Holdings() {
             </li>
           ))}
         </ul>
+      )}
+      {activity.length > 0 && (
+        <>
+          <h2 className="subhead">What you did in Solara</h2>
+          <ul className="list">
+            {activity.map((entry) => (
+              <li key={entry.hash}>
+                <a className="option" href={network.explorer + "/tx/" + entry.hash} target="_blank" rel="noopener">
+                  <span className="option__names"><strong>{actionText(entry)}</strong><small>{entry.venue}, {day.format(entry.at * 1000)}</small></span>
+                  <Icon name="out" size={18} />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </Stage>
   );

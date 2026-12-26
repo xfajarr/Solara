@@ -13,7 +13,7 @@ export type Review =
 
 type PlanRequest = { account: Account | null | undefined; source: Source; target: Asset | undefined; amount: string | null; route: SwapRoute | null };
 
-type Order = { network: Network; address: string | null; source: Source; target: Asset | undefined; amount: string | null; onDone: () => void };
+type Order = { network: Network; address: string | null; source: Source; target: Asset | undefined; amount: string | null; onDone: (hash: string) => void };
 
 const PRICE_MOVED = "The price just changed. Check the new amount before you confirm.";
 
@@ -71,7 +71,7 @@ export function useOrder({ network, address, source, target, amount, onDone }: O
       if (attempt.outcome.status === "failed") return fail(buy.explain(attempt.outcome.codes));
       if (attempt.outcome.status === "expired") return fail("The order expired without going through. Nothing was swapped.");
       setReview({ step: "done", hash: attempt.outcome.hash, received: attempt.received });
-      onDone();
+      onDone(attempt.outcome.hash);
     } catch (error) {
       const message = (error as { message?: string }).message || "";
       fail(/reject|denied|declin|cancel/i.test(message) ? "You cancelled in your wallet. Nothing was sent." : "Something went wrong before the order was sent" + (message ? ": " + message : "") + ".");

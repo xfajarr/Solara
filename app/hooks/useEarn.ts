@@ -12,7 +12,7 @@ export type EarnReview =
 export type Deposit = { venue: EarnVenue; amount: string; exit: bigint };
 
 type DepositsRequest = { network: Network; address: string | null; source: Source; venues: EarnVenue[]; refreshKey: number };
-type EarnRequest = { network: Network; address: string | null; source: Source; onDone: () => void };
+type EarnRequest = { network: Network; address: string | null; source: Source; onDone: (hash: string) => void };
 
 const XLM: AssetRef = { code: "XLM", issuer: null };
 
@@ -81,7 +81,7 @@ export function useEarn({ network, address, source, onDone }: EarnRequest) {
       const outcome = await earn.sendEarnMove(network, signed);
       if (outcome.status !== "success") return fail(outcome.status === "expired" ? "It expired without going through. Nothing was moved." : "The network rejected it. Nothing was moved.");
       setReview({ step: "done", hash: outcome.hash, target });
-      onDone();
+      onDone(outcome.hash);
     } catch (error) {
       const message = (error as { message?: string }).message || "";
       fail(/reject|denied|declin|cancel/i.test(message) ? "You cancelled in your wallet. Nothing was sent." : "Something went wrong before it was sent" + (message ? ": " + message : "") + ".");

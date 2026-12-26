@@ -1,6 +1,7 @@
 import { createContext, useContext, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { useWallet } from "~/hooks/useWallet";
+import { reportActivity } from "~/lib/activity";
 import type { Wallet } from "~/hooks/useWallet";
 import type { AppConfig } from "~/lib/settings.server";
 import { parseAmount } from "~/lib/stellar/amounts";
@@ -24,6 +25,8 @@ type Session = {
   amountTyped: boolean;
   setAmountText: (text: string, typed?: boolean) => void;
   wallet: Wallet;
+  activityKey: number;
+  logActivity: (hash: string) => void;
 };
 
 const START_AMOUNT: Record<NetworkId, string> = { public: "100", testnet: "25" };
@@ -41,6 +44,7 @@ export function SessionProvider({ config, children }: { config: AppConfig; child
   const [selectedId, setSelectedId] = useState("");
   const [sourceId, setSourceId] = useState("");
   const [amountInput, setAmountInput] = useState({ text: START_AMOUNT.public, typed: false });
+  const [activityKey, setActivityKey] = useState(0);
 
   const network = NETWORKS[networkId];
   const catalog = useMemo(() => catalogFor(networkId), [networkId]);
@@ -54,6 +58,10 @@ export function SessionProvider({ config, children }: { config: AppConfig; child
     setSourceId("");
     setAmountInput({ text: START_AMOUNT[next], typed: false });
     wallet.clearNote();
+  };
+
+  const logActivity = (hash: string) => {
+    if (config.api) reportActivity(config.api, networkId, hash).then((saved) => { if (saved) setActivityKey((key) => key + 1); });
   };
 
   const startTrial = () => {
@@ -76,7 +84,9 @@ export function SessionProvider({ config, children }: { config: AppConfig; child
     amount: parseAmount(amountInput.text),
     amountTyped: amountInput.typed,
     setAmountText: (text, typed = false) => setAmountInput({ text, typed }),
-    wallet: { ...wallet, startTrial }
+    wallet: { ...wallet, startTrial },
+    activityKey,
+    logActivity
   };
 
   return <SessionContext.Provider value={session}>{children}</SessionContext.Provider>;
