@@ -5,7 +5,9 @@
   "scripts": {
     "dev": "cf dev --port 8790 --host 127.0.0.1",
     "deploy": "cf deploy",
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "migrate": "cf d1 migrations apply 546d471b-5efb-4d43-925d-8441b3023cfe",
+    "migrate:local": "cf d1 migrations apply 546d471b-5efb-4d43-925d-8441b3023cfe --local"
   },
   "dependencies": {
     "hono": "5.0.6"

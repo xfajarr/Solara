@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import type { NetworkId } from "../../../app/lib/stellar/types.ts";
 import type { AppEnv } from "../env.ts";
 import { prove } from "../lib/chain.ts";
-import { recent, record } from "../lib/store.ts";
+import { forget, recent, record, wait } from "../lib/store.ts";
 
 const HASH = /^[0-9a-f]{64}$/;
 const WALLET = /^G[A-Z2-7]{55}$/;
@@ -29,11 +29,18 @@ activity.post("/", async (c) => {
   const hash = typeof body?.hash === "string" ? body.hash.toLowerCase() : "";
   if (!network || !HASH.test(hash)) return c.json({ error: "A network and a transaction hash are required." }, 400);
 
+  const now = Math.floor(Date.now() / 1000);
   const proof = await prove(network, hash);
-  if (proof === "missing") return c.json({ error: "That transaction is not on the network yet." }, 404);
-  if (proof === "unknown") return c.json({ error: "That transaction is not a completed buy, deposit or withdrawal." }, 422);
-  await record(c.env.DB, network, hash, proof, Math.floor(Date.now() / 1000));
-  return c.json({ hash, ...proof }, 201);
+  if (proof === "missing") {
+    await wait(c.env.DB, network, hash, now);
+    return c.json({ hash, status: "waiting" }, 202);
+  }
+  if (proof === "unknown") {
+    await forget(c.env.DB, network, hash);
+    return c.json({ error: "That transaction is not a completed buy, deposit or withdrawal." }, 422);
+  }
+  await record(c.env.DB, network, hash, proof, now);
+  return c.json({ hash, status: "recorded", ...proof }, 201);
 });
 
 activity.get("/", async (c) => {

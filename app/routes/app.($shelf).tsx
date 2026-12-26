@@ -75,7 +75,7 @@ function BuyActions({ target, plan, onBuy }: { target: Asset; plan: Plan | null;
 }
 
 export default function Buy() {
-  const { config, network, testnet, catalog, selected, select, source, amount, amountTyped, wallet, logActivity } = useSession();
+  const { config, network, testnet, catalog, selected, select, source, amount, amountTyped, wallet, announceActivity, logActivity } = useSession();
   const { shelf = "" } = useParams();
   const [params] = useSearchParams();
   const wanted = (params.get("want") || "").toLowerCase();
@@ -110,7 +110,7 @@ export default function Buy() {
   const offer = swappable && Boolean(amount) && quotes.status !== "error" && !noSellers;
 
   const plan = usePlan({ account: wallet.account, source, target: selected, amount, route: swappable ? route : null });
-  const order = useOrder({ network, address: wallet.address, source, target: selected, amount, onDone: (hash) => { logActivity(hash); wallet.reload(); refresh(); } });
+  const order = useOrder({ network, address: wallet.address, source, target: selected, amount, onSent: announceActivity, onDone: (hash) => { logActivity(hash); wallet.reload(); refresh(); } });
 
   const answer = describe(selected, source, amount, { quotes, hasRoute: Boolean(route), searching, stocks: config.stocks });
   const quoted = answer.show === "amount" && selected && route && price ? { route, price, text: formatTokens(route.out, source.dollar ? price : null, locale()) } : null;

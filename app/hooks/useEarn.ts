@@ -12,7 +12,7 @@ export type EarnReview =
 export type Deposit = { venue: EarnVenue; amount: string; exit: bigint };
 
 type DepositsRequest = { network: Network; address: string | null; source: Source; venues: EarnVenue[]; refreshKey: number };
-type EarnRequest = { network: Network; address: string | null; source: Source; onDone: (hash: string) => void };
+type EarnRequest = { network: Network; address: string | null; source: Source; onSent: (hash: string) => void; onDone: (hash: string) => void };
 
 const XLM: AssetRef = { code: "XLM", issuer: null };
 
@@ -40,7 +40,7 @@ export function useDeposits({ network, address, source, venues, refreshKey }: De
   return deposits;
 }
 
-export function useEarn({ network, address, source, onDone }: EarnRequest) {
+export function useEarn({ network, address, source, onSent, onDone }: EarnRequest) {
   const [review, setReview] = useState<EarnReview | null>(null);
 
   const fail = (message: string) => setReview({ step: "error", message });
@@ -77,6 +77,7 @@ export function useEarn({ network, address, source, onDone }: EarnRequest) {
 
       const signed = await wallet.sign(built.xdr, address, network.passphrase);
       if (!buy.isSameTransaction(network, built.xdr, signed)) throw new Error("Your wallet returned a different transaction than the one shown, so Solara did not send it");
+      onSent(buy.transactionHash(network, signed));
       setReview({ step: "sending", target });
       const outcome = await earn.sendEarnMove(network, signed);
       if (outcome.status !== "success") return fail(outcome.status === "expired" ? "It expired without going through. Nothing was moved." : "The network rejected it. Nothing was moved.");

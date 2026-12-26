@@ -1,7 +1,7 @@
 import { bindings, defineConfig } from "cf/config";
 
 const LOCAL_API = "http://127.0.0.1:8790";
-const LIVE_API = "";
+const LIVE_API = "https://solara-api.xfajarr-web3.workers.dev";
 
 export default defineConfig(({ mode }) => ({
   worker: {

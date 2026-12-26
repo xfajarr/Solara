@@ -13,7 +13,7 @@ export type Review =
 
 type PlanRequest = { account: Account | null | undefined; source: Source; target: Asset | undefined; amount: string | null; route: SwapRoute | null };
 
-type Order = { network: Network; address: string | null; source: Source; target: Asset | undefined; amount: string | null; onDone: (hash: string) => void };
+type Order = { network: Network; address: string | null; source: Source; target: Asset | undefined; amount: string | null; onSent: (hash: string) => void; onDone: (hash: string) => void };
 
 const PRICE_MOVED = "The price just changed. Check the new amount before you confirm.";
 
@@ -38,7 +38,7 @@ export function usePlan({ account, source, target, amount, route }: PlanRequest)
   return plan;
 }
 
-export function useOrder({ network, address, source, target, amount, onDone }: Order) {
+export function useOrder({ network, address, source, target, amount, onSent, onDone }: Order) {
   const [review, setReview] = useState<Review | null>(null);
 
   useEffect(resumeStockOrder, []);
@@ -59,6 +59,7 @@ export function useOrder({ network, address, source, target, amount, onDone }: O
       const sign: Signer = async (built) => {
         const signed = await wallet.sign(built, address, network.passphrase);
         if (!buy.isSameTransaction(network, built, signed)) throw new Error("Your wallet returned a different transaction than the one shown, so Solara did not send it");
+        onSent(buy.transactionHash(network, signed));
         return signed;
       };
       const attempt = await placeFor(shown.quote)({ network, address, source, target, amount, account }, shown.plan, sign, (step) => setReview({ ...shown, step }));

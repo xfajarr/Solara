@@ -1,7 +1,7 @@
 import { createContext, useContext, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { useWallet } from "~/hooks/useWallet";
-import { reportActivity } from "~/lib/activity";
+import { announceActivity, reportActivity } from "~/lib/activity";
 import type { Wallet } from "~/hooks/useWallet";
 import type { AppConfig } from "~/lib/settings.server";
 import { parseAmount } from "~/lib/stellar/amounts";
@@ -26,6 +26,7 @@ type Session = {
   setAmountText: (text: string, typed?: boolean) => void;
   wallet: Wallet;
   activityKey: number;
+  announceActivity: (hash: string) => void;
   logActivity: (hash: string) => void;
 };
 
@@ -60,6 +61,10 @@ export function SessionProvider({ config, children }: { config: AppConfig; child
     wallet.clearNote();
   };
 
+  const announce = (hash: string) => {
+    if (config.api) announceActivity(config.api, networkId, hash);
+  };
+
   const logActivity = (hash: string) => {
     if (config.api) reportActivity(config.api, networkId, hash).then((saved) => { if (saved) setActivityKey((key) => key + 1); });
   };
@@ -86,6 +91,7 @@ export function SessionProvider({ config, children }: { config: AppConfig; child
     setAmountText: (text, typed = false) => setAmountInput({ text, typed }),
     wallet: { ...wallet, startTrial },
     activityKey,
+    announceActivity: announce,
     logActivity
   };
 
