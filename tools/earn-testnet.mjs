@@ -15,7 +15,7 @@ const amount = toStroops('100');
 const xlm = async () => Number((await loadAccount(network, address)).balances.find((line) => line.asset_type === 'native').balance);
 const move = async (direction, value) => {
   const built = await prepareEarnMove({ network, address, venue: TEST_VENUE, asset, amount: value, direction });
-  const tx = TransactionBuilder.fromXdr(built, network.passphrase);
+  const tx = TransactionBuilder.fromXdr(built.xdr, network.passphrase);
   tx.sign(saver);
   const outcome = await sendEarnMove(network, tx.toXdr());
   assert.equal(outcome.status, 'success', direction + ' ' + JSON.stringify(outcome));

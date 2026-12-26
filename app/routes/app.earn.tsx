@@ -2,12 +2,17 @@ import { Link } from "react-router";
 import { useMemo, useState } from "react";
 import { AmountInput, SourcePick } from "~/components/Ask";
 import { Coin, SourceCoin } from "~/components/Coin";
+import { EarnSheet } from "~/components/EarnSheet";
+import { FaucetBanner } from "~/components/FaucetBanner";
 import { Icon } from "~/components/Icon";
 import { SourceMenu } from "~/components/SourceMenu";
 import { Stage } from "~/components/Stage";
+import { useDeposits, useEarn } from "~/hooks/useEarn";
 import { useYields } from "~/hooks/useYields";
-import { capitalized, formatClock, formatEarned, formatPercent, formatUsd, locale } from "~/lib/format";
+import { capitalized, formatClock, formatEarned, formatPercent, formatTokens, formatUsd, locale } from "~/lib/format";
 import type { Asset } from "~/lib/stellar/types";
+import { TEST_VENUE, venueFor } from "~/lib/stellar/venues";
+import type { EarnVenue } from "~/lib/stellar/venues";
 import type { Pool } from "~/lib/yields.server";
 import { useSession } from "~/session";
 
@@ -18,13 +23,16 @@ const PROJECT_NAMES: Record<string, string> = {
   "curve-dex": "Curve", defindex: "DeFindex", "blnt-v3": "BLNT", "xoxno-lending": "XOXNO"
 };
 
+const TEST_POOLS: Pool[] = [{ pool: "testnet", project: "blend-pools-v2", symbol: "XLM", poolMeta: TEST_VENUE.name, apy: null, apyReward: null, apyMean30d: null, tvlUsd: null, exposure: "single" }];
+
 const placeOf = (pool: Pool) => PROJECT_NAMES[pool.project] || pool.project;
 const poolPage = (pool: Pool) => "https://defillama.com/yields/pool/" + pool.pool;
 const buyLink = (asset: Asset) => "/app?want=" + asset.code;
 
 const paysOn = (pool: Pool, held: string) => pool.symbol === held || pool.symbol === "EARN" + held || (held === "USDC" && pool.symbol === "USDY");
 
-function headline(failed: boolean, loaded: boolean, best: Pool | null, amount: string | null) {
+function headline(failed: boolean, loaded: boolean, best: Pool | null, amount: string | null, testnet: boolean) {
+  if (testnet) return "Practice pool, play money";
   if (failed) return "Rates could not be loaded";
   if (!loaded) return "Looking for the best rate";
   if (!best) return "Nothing large enough yet";
@@ -32,17 +40,31 @@ function headline(failed: boolean, loaded: boolean, best: Pool | null, amount: s
 }
 
 export default function Earn() {
-  const { source, catalog, amount, testnet } = useSession();
-  const { pools, at, failed, retry } = useYields();
+  const { source, catalog, amount, testnet, network, wallet } = useSession();
+  const feed = useYields();
   const [picking, setPicking] = useState(false);
+  const [moves, setMoves] = useState(0);
   const held = source.code;
+  const pools = testnet ? TEST_POOLS : feed.pools;
+  const failed = !testnet && feed.failed;
+  const at = testnet ? null : feed.at;
+  const venueOf = (pool: Pool) => (testnet ? TEST_VENUE : venueFor(pool));
 
-  const options = useMemo(() => (pools || [])
-    .filter((pool) => pool.exposure !== "multi" && (pool.apy ?? 0) >= MIN_APY && paysOn(pool, held))
-    .sort((a, b) => (b.apy ?? -Infinity) - (a.apy ?? -Infinity)), [pools, held]);
-  const large = options.filter((pool) => (pool.tvlUsd ?? 0) >= LARGE_POOL_USD);
-  const small = options.filter((pool) => (pool.tvlUsd ?? 0) < LARGE_POOL_USD);
+  const paying = useMemo(() => (pools || []).filter((pool) => pool.exposure !== "multi" && paysOn(pool, held)), [pools, held]);
+  const options = useMemo(() => paying
+    .filter((pool) => testnet || (pool.apy ?? 0) >= MIN_APY)
+    .sort((a, b) => (b.apy ?? -Infinity) - (a.apy ?? -Infinity)), [paying, testnet]);
+  const large = options.filter((pool) => testnet || (pool.tvlUsd ?? 0) >= LARGE_POOL_USD);
+  const small = options.filter((pool) => !large.includes(pool));
   const best = large[0] || null;
+
+  const venues = paying.map(venueOf).filter((venue, index, all): venue is EarnVenue => venue !== null && all.findIndex((other) => other?.contract === venue.contract) === index);
+  const deposits = useDeposits({ network, address: wallet.address, source, venues, refreshKey: moves });
+  const earn = useEarn({ network, address: wallet.address, source, onDone: () => { wallet.reload(); setMoves((count) => count + 1); } });
+  const deposit = (pool: Pool, venue: EarnVenue) => {
+    if (!wallet.address) return wallet.connect();
+    if (amount) earn.open({ venue, direction: "in", amount, rate: pool.apy });
+  };
 
   const buyable = (pool: Pool) => (pool.symbol === held ? null : catalog.assets.find((asset) => asset.code === pool.symbol && asset.access === "quote") || null);
   const rate = (pool: Pool) => formatPercent(pool.apy, locale());
@@ -51,6 +73,7 @@ export default function Earn() {
 
   const row = (pool: Pool) => {
     const asset = buyable(pool);
+    const venue = asset ? null : venueOf(pool);
     const inner = (
       <>
         {asset ? <Coin asset={asset} /> : <SourceCoin source={source} />}
@@ -59,25 +82,28 @@ export default function Earn() {
           <small>{[inside(pool), asset ? pool.symbol + " by " + placeOf(pool) : pool.poolMeta].filter(Boolean).join(", ")}</small>
         </span>
         <span className="option__value option__value--stack"><strong>{earned(pool)}</strong><small>{rate(pool)} a year</small></span>
-        {asset ? <span className="tag">Buy</span> : <Icon name="out" size={18} />}
+        {asset ? <span className="tag">Buy</span> : venue ? <span className="tag">Deposit</span> : <Icon name="out" size={18} />}
       </>
     );
     return (
       <li key={pool.pool}>
         {asset
           ? <Link className="option" to={buyLink(asset)}>{inner}</Link>
-          : <a className="option" href={poolPage(pool)} target="_blank" rel="noopener">{inner}</a>}
+          : venue
+            ? <button type="button" className="option" onClick={() => deposit(pool, venue)}>{inner}</button>
+            : <a className="option" href={poolPage(pool)} target="_blank" rel="noopener">{inner}</a>}
       </li>
     );
   };
 
   const bestAsset = best ? buyable(best) : null;
+  const bestVenue = best && !bestAsset ? venueOf(best) : null;
 
   return (
     <>
       <Stage labelledBy="earn-title">
         <h1 className="sr-only" id="earn-title">Earn on what you hold</h1>
-        {testnet && <p className="banner">These are mainnet rates. Testnet has no real pools.</p>}
+        <FaucetBanner />
 
         <form className="ask" noValidate onSubmit={(event) => event.preventDefault()}>
           <p className="ask__line">
@@ -91,29 +117,47 @@ export default function Earn() {
           <div className="answer__head">
             <span className="answer__coin">{bestAsset ? <Coin asset={bestAsset} /> : <SourceCoin source={source} />}</span>
             <div className="answer__main">
-              <p className="answer__label">{headline(failed, Boolean(pools), best, amount)}</p>
+              <p className="answer__label">{headline(failed, Boolean(pools), best, amount, testnet)}</p>
               {failed
                 ? <p className="answer__big answer__big--words">—</p>
                 : !pools
                   ? <p className="answer__big is-loading" aria-live="polite" />
-                  : <p className="answer__big answer__big--in answer__big--words" aria-live="polite">{best ? earned(best) + " a year" : "No " + held + " pool holds over $1M"}</p>}
+                  : <p className="answer__big answer__big--in answer__big--words" aria-live="polite">{testnet ? (best ? "Deposit test " + held + " on Blend" : "No practice pool for " + held) : best ? earned(best) + " a year" : "No " + held + " pool holds over $1M"}</p>}
               {!amount && !failed && <p className="answer__rate answer__rate--problem">Type an amount above zero.</p>}
             </div>
           </div>
           {best && !failed && (
             <>
               <div className="answer__foot">
-                <span className="trust"><Icon name="verified" size={18} /><span>{rate(best)} a year {bestAsset ? "as " + bestAsset.want : "in the " + placeOf(best) + " pool"}. {inside(best)}{best.apyMean30d ? ", " + formatPercent(best.apyMean30d, locale()) + " on average over 30 days" : ""}.</span></span>
+                <span className="trust"><Icon name="verified" size={18} /><span>{testnet ? "A practice pool on Stellar testnet. Deposit, then withdraw, with play money." : rate(best) + " a year " + (bestAsset ? "as " + bestAsset.want : bestVenue?.kind === "vault" ? "is the target of the " + placeOf(best) + " vault" : "in the " + placeOf(best) + " pool") + ". " + inside(best) + (best.apyMean30d ? ", " + formatPercent(best.apyMean30d, locale()) + " on average over 30 days" : "") + "."}</span></span>
               </div>
               {(best.apyReward ?? 0) > 0 && <p className="note">Part of this rate is paid in reward tokens, not in {held}.</p>}
               {bestAsset
                 ? <Link className="cta" to={buyLink(bestAsset)}>Buy {bestAsset.want}</Link>
-                : <a className="cta" href={poolPage(best)} target="_blank" rel="noopener">See this pool<Icon name="out" size={18} /></a>}
-              {!bestAsset && <p className="hint hint--center">Solara cannot deposit into pools yet. This opens the pool's page on DeFiLlama.</p>}
+                : bestVenue
+                  ? <button className="cta" type="button" disabled={Boolean(wallet.address) && !amount} onClick={() => deposit(best, bestVenue)}>{wallet.address ? "Deposit " + (amount || "") + " " + held : "Connect wallet to deposit"}</button>
+                  : <a className="cta" href={poolPage(best)} target="_blank" rel="noopener">See this pool<Icon name="out" size={18} /></a>}
+              {!bestAsset && !bestVenue && <p className="hint hint--center">Solara cannot deposit into this pool yet. This opens its page on DeFiLlama.</p>}
             </>
           )}
-          {failed && <button className="cta" type="button" onClick={retry}>Try again</button>}
+          {failed && <button className="cta" type="button" onClick={feed.retry}>Try again</button>}
         </div>
+
+        {deposits.length > 0 && (
+          <>
+            <h2 className="subhead">Your {held} deposits</h2>
+            <ul className="list">
+              {deposits.map((item) => (
+                <li key={item.venue.contract} className="option">
+                  <SourceCoin source={source} />
+                  <span className="option__names"><strong>{held} on {item.venue.place}</strong><small>{item.venue.name}</small></span>
+                  <span className="option__value">{formatTokens(Number(item.amount), null, locale()).text}</span>
+                  <button className="mini" type="button" onClick={() => earn.open({ venue: item.venue, direction: "out", amount: item.amount, exit: item.exit, rate: null })}>Withdraw</button>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
 
         {large.length > 1 && (
           <>
@@ -136,6 +180,7 @@ export default function Earn() {
         {at && !failed && <p className="hint hint--center hint--source">Estimated yearly rates from DeFiLlama at {formatClock(at, locale())}. They change daily, and money you lend or invest can lose value.</p>}
       </Stage>
       {picking && <SourceMenu title="I hold" onClose={() => setPicking(false)} />}
+      {earn.review && <EarnSheet review={earn.review} onConfirm={earn.confirm} onClose={earn.close} />}
     </>
   );
 }

@@ -1,5 +1,5 @@
 import { Account as SdkAccount, Address, BASE_FEE, Contract, TransactionBuilder, nativeToScVal, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
-import { ORDER_LIFETIME_SECONDS, ROUTER_MAX_FEE } from "./buy.ts";
+import { ORDER_LIFETIME_SECONDS } from "./buy.ts";
 import { plain, sendContractCall } from "./soroban.ts";
 import type { AuthEntry } from "./soroban.ts";
 import type { Network, Outcome } from "./types.ts";
@@ -18,6 +18,8 @@ const POOL_SUPPLY = 0;
 const POOL_WITHDRAW = 1;
 const B_RATE_SCALE = 10n ** 12n;
 const INSTRUCTION_LEEWAY = 3000000;
+
+export const EARN_MAX_FEE = 5000000n;
 const OTHER_MOVE = "This asks to move something other than your deposit.";
 
 const i128 = (value: bigint) => nativeToScVal(value, { type: "i128" });
@@ -48,7 +50,7 @@ export function earnAuthProblem(entries: AuthEntry[], spend: Spend): string | nu
   return null;
 }
 
-export async function prepareEarnMove(move: EarnMove): Promise<string> {
+export async function prepareEarnMove(move: EarnMove): Promise<{ xdr: string; fee: bigint }> {
   const { network, address, venue, direction } = move;
   const server = new rpc.Server(network.sorobanRpc);
   const { name, args } = callFor(move);
@@ -65,8 +67,9 @@ export async function prepareEarnMove(move: EarnMove): Promise<string> {
   if (problem) throw new EarnError(problem);
 
   const ready = rpc.assembleTransaction(draft, simulated).build();
-  if (BigInt(ready.fee) > ROUTER_MAX_FEE) throw new EarnError("The network fee for this is unusually high.");
-  return ready.toXdr();
+  const fee = BigInt(ready.fee);
+  if (fee > EARN_MAX_FEE) throw new EarnError("The network fee for this is unusually high.");
+  return { xdr: ready.toXdr(), fee };
 }
 
 export async function sendEarnMove(network: Network, signedXdr: string): Promise<Outcome> {

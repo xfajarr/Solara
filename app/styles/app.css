@@ -1435,6 +1435,25 @@ button.price__main:hover {
   background: var(--tint);
 }
 
+button.option {
+  width: 100%;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+}
+
+button.option:hover {
+  background: var(--tint);
+}
+
+li.option .mini {
+  flex: none;
+  min-height: 36px;
+  padding: 0 14px;
+  font-weight: 500;
+}
+
 .option__names {
   flex: 1 1 auto;
   display: grid;

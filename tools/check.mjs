@@ -11,6 +11,8 @@ import { authProblem } from '../app/lib/stellar/router.ts';
 import { plain } from '../app/lib/stellar/soroban.ts';
 import { SODAX_ASSET_MANAGER, StockOrderError, checkDeposit, depositProblem } from '../app/lib/stellar/stock.ts';
 import { historyUrl, recentOnly, toCandles, toPoints } from '../app/hooks/usePriceHistory.ts';
+import { callFor, earnAuthProblem } from '../app/lib/stellar/earn.ts';
+import { TEST_VENUE, venueFor } from '../app/lib/stellar/venues.ts';
 import stockOrder from './fixtures/sodax-order.json' with { type: 'json' };
 
 const shelfIds = new Set(SHELVES.map((shelf) => shelf.id));
@@ -220,6 +222,35 @@ assert.deepEqual(chartPoints, [{ time: 8 * 3600, value: 1.1 }, { time: 10 * 3600
 assert.equal(recentOnly(chartPoints, chartNow).length, 2, 'fresh history is kept');
 assert.equal(recentOnly(chartPoints, chartNow + 8 * 86400000).length, 0, 'history older than a week is dropped');
 assert.equal(recentOnly([], chartNow).length, 0, 'no history');
+
+const earnSaver = 'GDZXXX7HSZTIH4BVQLCYFCBKXENNC7CPRM4SISZBSPRHC3X4HA3QKCKH';
+const lendingPool = venueFor({ project: 'blend-pools-v2', poolMeta: 'Fixed v2.1 Pool', symbol: 'USDC' });
+const earnVault = venueFor({ project: 'gami-labs', poolMeta: 'Gami earnUSDC', symbol: 'EARNUSDC' });
+assert.equal(lendingPool.kind, 'pool');
+assert.equal(earnVault.kind, 'vault');
+assert.equal(venueFor({ project: 'xoxno-lending', poolMeta: 'Core', symbol: 'USDC' }), null, 'unknown pools get no deposit button');
+const earnAsset = 'CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75';
+const earnSupply = { address: earnSaver, venue: lendingPool, asset: earnAsset, amount: 1000000000n, direction: 'in' };
+assert.equal(callFor(earnSupply).name, 'submit');
+assert.equal(callFor({ ...earnSupply, venue: earnVault }).name, 'deposit');
+assert.equal(callFor({ ...earnSupply, venue: earnVault, direction: 'out' }).name, 'redeem');
+const earnPays = (to, amount, from = earnSaver, token = earnAsset, name = 'transfer') => ({ function: { contract_fn: { contract_address: token, function_name: name, args: [{ address: from }, { address: to }, { i128: amount }] } }, sub_invocations: [] });
+const earnApproval = (contract, name, moves) => [{ credentials: 'source_account', root_invocation: { function: { contract_fn: { contract_address: contract, function_name: name, args: [] } }, sub_invocations: moves } }];
+const honestDeposit = earnApproval(lendingPool.contract, 'submit', [earnPays(lendingPool.contract, '1000000000')]);
+assert.equal(earnAuthProblem(honestDeposit, earnSupply), null, 'an exact deposit passes');
+assert.match(earnAuthProblem(earnApproval(TEST_VENUE.contract, 'submit', [earnPays(lendingPool.contract, '1000000000')]), earnSupply), /contract/, 'another pool');
+assert.match(earnAuthProblem(earnApproval(lendingPool.contract, 'flash_loan', [earnPays(lendingPool.contract, '1000000000')]), earnSupply), /contract/, 'another function');
+assert.match(earnAuthProblem(earnApproval(lendingPool.contract, 'submit', [earnPays(lendingPool.contract, '1000000001')]), earnSupply), /does not match/, 'a larger amount');
+assert.match(earnAuthProblem(earnApproval(lendingPool.contract, 'submit', [earnPays(TEST_VENUE.contract, '1000000000')]), earnSupply), /does not match/, 'another receiver');
+assert.match(earnAuthProblem(earnApproval(lendingPool.contract, 'submit', [earnPays(lendingPool.contract, '1000000000', earnSaver, lendingPool.contract)]), earnSupply), /other than your deposit/, 'another token');
+assert.match(earnAuthProblem(earnApproval(lendingPool.contract, 'submit', [earnPays(lendingPool.contract, '1000000000', earnSaver, earnAsset, 'approve')]), earnSupply), /other than your deposit/, 'an allowance instead of a transfer');
+assert.match(earnAuthProblem(earnApproval(lendingPool.contract, 'submit', [earnPays(lendingPool.contract, '1000000000'), earnPays(lendingPool.contract, '1')]), earnSupply), /other than your deposit/, 'a second transfer');
+assert.match(earnAuthProblem(earnApproval(lendingPool.contract, 'submit', []), earnSupply), /other than your deposit/, 'no transfer at all');
+assert.match(earnAuthProblem([...honestDeposit, ...honestDeposit], earnSupply), /approval/, 'two approvals');
+assert.match(earnAuthProblem([{ ...honestDeposit[0], credentials: { address: {} } }], earnSupply), /approval/, 'a non-wallet approval');
+assert.equal(earnAuthProblem(earnApproval(lendingPool.contract, 'submit', []), { ...earnSupply, direction: 'out' }), null, 'a withdrawal moves nothing out of the wallet');
+assert.match(earnAuthProblem(honestDeposit, { ...earnSupply, direction: 'out' }), /other than your deposit/, 'a withdrawal that also takes money');
+assert.equal(earnAuthProblem(earnApproval(earnVault.contract, 'deposit', [earnPays(earnVault.contract, '1000000000')]), { ...earnSupply, venue: earnVault }), null, 'an exact earnVault deposit passes');
 
 console.log('offline checks passed for', ASSETS.length, 'assets');
 
