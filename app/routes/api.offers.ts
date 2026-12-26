@@ -1,7 +1,7 @@
 import type { ActionFunctionArgs } from "react-router";
 import { offersFor } from "~/lib/offers.server";
 import type { Leg } from "~/lib/offers.server";
-import { stockAccess } from "~/lib/settings.server";
+import { stockAccess, tooMany } from "~/lib/settings.server";
 import { parseAmount } from "~/lib/stellar/amounts";
 
 const MAX_BODY = 4 * 1024;
@@ -24,6 +24,8 @@ export const loader = () => refuse(405, "Use POST.");
 
 export async function action({ request }: ActionFunctionArgs) {
   if (request.method !== "POST") return refuse(405, "Use POST.");
+  const limited = await tooMany(request, "QUOTE_LIMIT");
+  if (limited) return limited;
   const text = await request.text();
   if (text.length > MAX_BODY) return refuse(413, "Request is too large.");
   let body: Record<string, unknown>;

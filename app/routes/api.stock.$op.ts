@@ -1,5 +1,5 @@
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
-import { stockAccess } from "~/lib/settings.server";
+import { stockAccess, tooMany } from "~/lib/settings.server";
 import { StockError, stockBuild, stockStatus, stockSubmit } from "~/lib/sodax.server";
 import type { StockIntent } from "~/lib/sodax.server";
 
@@ -25,6 +25,8 @@ function intentOf(value: unknown): StockIntent | null {
 
 export async function loader({ request, params }: LoaderFunctionArgs) {
   if (params.op !== "status") return refuse(405, "Use POST.");
+  const limited = await tooMany(request, "STOCK_LIMIT");
+  if (limited) return limited;
   const hash = new URL(request.url).searchParams.get("hash") || "";
   if (!HASH.test(hash)) return refuse(400, "A transaction hash is required.");
   try {
@@ -36,6 +38,8 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
 
 export async function action({ request, params }: ActionFunctionArgs) {
   if (request.method !== "POST") return refuse(405, "Use POST.");
+  const limited = await tooMany(request, "STOCK_LIMIT");
+  if (limited) return limited;
   const text = await request.text();
   if (text.length > MAX_BODY) return refuse(413, "Request is too large.");
   let body: Record<string, unknown>;

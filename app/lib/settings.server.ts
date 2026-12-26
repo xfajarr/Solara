@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 
-type Settings = { SODAX_API_KEY?: string; WALLETCONNECT_PROJECT_ID?: string };
+type Limiter = { limit(options: { key: string }): Promise<{ success: boolean }> };
+type Settings = { SODAX_API_KEY?: string; WALLETCONNECT_PROJECT_ID?: string; QUOTE_LIMIT?: Limiter; STOCK_LIMIT?: Limiter };
 
 export type StockAccess = "open" | "restricted" | "off";
 
@@ -9,6 +10,13 @@ export type AppConfig = { stocks: StockAccess; walletConnectId: string | null };
 const NO_STOCK_TOKENS = new Set(["US", "CA", "GB", "CH", "CU", "BY", "IR", "KP", "RU", "SY", "UA", "SS", "SD", "MM", "VE"]);
 
 export const settings = () => env as unknown as Settings;
+
+export async function tooMany(request: Request, name: "QUOTE_LIMIT" | "STOCK_LIMIT"): Promise<Response | null> {
+  const limiter = settings()[name];
+  if (!limiter) return null;
+  const { success } = await limiter.limit({ key: request.headers.get("cf-connecting-ip") || "unknown" });
+  return success ? null : Response.json({ error: "Too many requests. Wait a minute and try again." }, { status: 429, headers: { "Retry-After": "60" } });
+}
 
 export function stockAccess(request: Request): StockAccess {
   if (!settings().SODAX_API_KEY) return "off";
