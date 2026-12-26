@@ -14,6 +14,7 @@ import { historyUrl, recentOnly, toCandles, toPoints } from '../app/hooks/usePri
 import { callFor, earnAuthProblem } from '../app/lib/stellar/earn.ts';
 import { TEST_VENUE, venueFor } from '../app/lib/stellar/venues.ts';
 import { MAX_WINDOW, MIN_WINDOW, clampView, inView, shiftedToNow, zoomAt } from '../app/lib/chartView.ts';
+import { project, sampled } from '../app/lib/estimate.ts';
 import stockOrder from './fixtures/sodax-order.json' with { type: 'json' };
 
 const shelfIds = new Set(SHELVES.map((shelf) => shelf.id));
@@ -265,6 +266,17 @@ assert.equal(1000 - zoomedLeft.pan - zoomedLeft.window, 1000 - week, 'left edge 
 const ticks = [{ time: 100 }, { time: 200 }, { time: 300 }, { time: 400 }];
 assert.deepEqual(inView(ticks, { window: 150, pan: 100 }, 400), [{ time: 200 }, { time: 300 }], 'only points inside the window');
 assert.deepEqual(shiftedToNow(ticks, { window: 100, pan: 100 }, 400), [{ time: 300 }, { time: 400 }], 'the view ends at now, with half a window of margin on the left');
+
+const flat = project(1000, 10, 0, 24);
+assert.deepEqual(flat[23], { month: 24, paidIn: 1240, interest: 0 }, 'no rate, no interest');
+const oneYear = project(1000, 0, 10, 12)[11];
+assert.ok(Math.abs(oneYear.interest - 100) < 1e-6, 'a 10% yearly rate adds 10% after 12 months, got ' + oneYear.interest);
+const saving = project(1000, 10, 15, 24)[23];
+assert.equal(saving.paidIn, 1240);
+assert.ok(saving.interest > 330 && saving.interest < 360, 'two years at 15% with 10 a month, got ' + saving.interest);
+assert.equal(sampled(project(1, 1, 5, 60), 24).length, 20, 'five years is drawn as 20 bars');
+assert.equal(sampled(project(1, 1, 5, 12), 24).length, 12, 'one year is drawn as 12 bars');
+assert.equal(sampled(project(1, 1, 5, 60), 24).at(-1).month, 60, 'the last bar is the last month');
 
 console.log('offline checks passed for', ASSETS.length, 'assets');
 

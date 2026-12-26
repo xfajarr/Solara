@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { AmountInput, SourcePick } from "~/components/Ask";
 import { Coin, SourceCoin } from "~/components/Coin";
 import { EarnSheet } from "~/components/EarnSheet";
+import { EstimateSheet } from "~/components/EstimateSheet";
 import { FaucetBanner } from "~/components/FaucetBanner";
 import { Icon } from "~/components/Icon";
 import { SourceMenu } from "~/components/SourceMenu";
@@ -40,10 +41,11 @@ function headline(failed: boolean, loaded: boolean, best: Pool | null, amount: s
 }
 
 export default function Earn() {
-  const { source, catalog, amount, testnet, network, wallet } = useSession();
+  const { source, catalog, amount, setAmountText, testnet, network, wallet } = useSession();
   const feed = useYields();
   const [picking, setPicking] = useState(false);
   const [moves, setMoves] = useState(0);
+  const [estimating, setEstimating] = useState(false);
   const held = source.code;
   const pools = testnet ? TEST_POOLS : feed.pools;
   const failed = !testnet && feed.failed;
@@ -56,14 +58,15 @@ export default function Earn() {
     .sort((a, b) => (b.apy ?? -Infinity) - (a.apy ?? -Infinity)), [paying, testnet]);
   const large = options.filter((pool) => testnet || (pool.tvlUsd ?? 0) >= LARGE_POOL_USD);
   const small = options.filter((pool) => !large.includes(pool));
-  const best = large[0] || null;
+  const best = large.find((pool) => venueOf(pool)?.kind !== "vault") || large[0] || null;
+  const others = large.filter((pool) => pool !== best);
 
   const venues = paying.map(venueOf).filter((venue, index, all): venue is EarnVenue => venue !== null && all.findIndex((other) => other?.contract === venue.contract) === index);
   const deposits = useDeposits({ network, address: wallet.address, source, venues, refreshKey: moves });
   const earn = useEarn({ network, address: wallet.address, source, onDone: () => { wallet.reload(); setMoves((count) => count + 1); } });
-  const deposit = (pool: Pool, venue: EarnVenue) => {
+  const deposit = (pool: Pool, venue: EarnVenue, sum = amount) => {
     if (!wallet.address) return wallet.connect();
-    if (amount) earn.open({ venue, direction: "in", amount, rate: pool.apy });
+    if (sum) earn.open({ venue, direction: "in", amount: sum, rate: pool.apy });
   };
 
   const buyable = (pool: Pool) => (pool.symbol === held ? null : catalog.assets.find((asset) => asset.code === pool.symbol && asset.access === "quote") || null);
@@ -81,7 +84,7 @@ export default function Earn() {
           <strong>{asset ? capitalized(asset.want) : held + " on " + placeOf(pool)}</strong>
           <small>{[inside(pool), asset ? pool.symbol + " by " + placeOf(pool) : pool.poolMeta].filter(Boolean).join(", ")}</small>
         </span>
-        <span className="option__value option__value--stack"><strong>{earned(pool)}</strong><small>{rate(pool)} a year</small></span>
+        <span className="option__value option__value--stack"><strong>{earned(pool)}</strong><small>{rate(pool)} {venue?.kind === "vault" ? "target" : "a year"}</small></span>
         {asset ? <span className="tag">Buy</span> : venue ? <span className="tag">Deposit</span> : <Icon name="out" size={18} />}
       </>
     );
@@ -138,6 +141,7 @@ export default function Earn() {
                   ? <button className="cta" type="button" disabled={Boolean(wallet.address) && !amount} onClick={() => deposit(best, bestVenue)}>{wallet.address ? "Deposit " + (amount || "") + " " + held : "Connect wallet to deposit"}</button>
                   : <a className="cta" href={poolPage(best)} target="_blank" rel="noopener">See this pool<Icon name="out" size={18} /></a>}
               {!bestAsset && !bestVenue && <p className="hint hint--center">Solara cannot deposit into this pool yet. This opens its page on DeFiLlama.</p>}
+              {best.apy !== null && <button className="ghost" type="button" onClick={() => setEstimating(true)}><Icon name="stocks" size={18} />Estimate earnings</button>}
             </>
           )}
           {failed && <button className="cta" type="button" onClick={feed.retry}>Try again</button>}
@@ -159,10 +163,10 @@ export default function Earn() {
           </>
         )}
 
-        {large.length > 1 && (
+        {others.length > 0 && (
           <>
             <h2 className="subhead">Other ways to earn on {held}</h2>
-            <ul className="list">{large.slice(1).map(row)}</ul>
+            <ul className="list">{others.map(row)}</ul>
           </>
         )}
         {small.length > 0 && best && (
@@ -180,6 +184,13 @@ export default function Earn() {
         {at && !failed && <p className="hint hint--center hint--source">Estimated yearly rates from DeFiLlama at {formatClock(at, locale())}. They change daily, and money you lend or invest can lose value.</p>}
       </Stage>
       {picking && <SourceMenu title="I hold" onClose={() => setPicking(false)} />}
+      {estimating && best && best.apy !== null && (
+        <EstimateSheet
+          rate={best.apy} target={bestVenue?.kind === "vault"} where={bestAsset ? capitalized(bestAsset.want) : [placeOf(best), best.poolMeta].filter(Boolean).join(", ")}
+          onDeposit={bestVenue ? (sum) => { setAmountText(sum); setEstimating(false); deposit(best, bestVenue, sum); } : undefined}
+          onClose={() => setEstimating(false)}
+        />
+      )}
       {earn.review && <EarnSheet review={earn.review} onConfirm={earn.confirm} onClose={earn.close} />}
     </>
   );
