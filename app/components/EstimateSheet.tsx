@@ -30,23 +30,33 @@ export function EstimateSheet({ rate, where, target, onDeposit, onClose }: Estim
   const [monthly, setMonthly] = useState("10");
   const [term, setTerm] = useState(TERMS[1]);
 
-  const steps = project(amountOf(start), amountOf(monthly), rate, term.months);
+  const first = amountOf(start);
+  const added = amountOf(monthly);
+  const steps = project(first, added, rate, term.months);
   const last = steps[steps.length - 1];
   const total = last.paidIn + last.interest;
   const money = (value: number) => formatEarned(value, source, locale());
-  const by = new Intl.DateTimeFormat(locale(), { month: "long", year: "numeric" }).format(new Date(new Date().setMonth(new Date().getMonth() + term.months)));
+  const end = new Date(new Date().setMonth(new Date().getMonth() + term.months));
+  const month = (style: "long" | "short") => new Intl.DateTimeFormat(locale(), { month: style, year: "numeric" }).format(end);
   const deposit = parseAmount(start);
 
   return (
     <Sheet onClose={onClose} labelledBy="estimate-title" className="review">
       <SheetHead id="estimate-title" title="Estimate earnings" onClose={onClose} />
-      <p className="ask ask--sheet">
-        <span className="ask__line"><span className="ask__word">I start with</span><Figure label={"Starting amount in " + source.code} value={start} onChange={setStart} /><span className="ask__word">{source.code}</span></span>
-        <span className="ask__line"><span className="ask__word">and add</span><Figure label={"Amount added every month in " + source.code} value={monthly} onChange={setMonthly} /><span className="ask__word">a month</span></span>
-      </p>
+      <div className="ask ask--sheet">
+        <p className="ask__line"><span className="ask__word">I put in</span><Figure label={"Amount you put in now, in " + source.code} value={start} onChange={setStart} /><span className="ask__word">{source.code} now</span></p>
+        <p className="ask__line"><span className="ask__word">and add</span><Figure label={"Amount you add every month, in " + source.code} value={monthly} onChange={setMonthly} /><span className="ask__word">every month</span></p>
+        <p className="ask__line">
+          <span className="ask__word">for</span>
+          <span className="chips" role="group" aria-label="How long">
+            {TERMS.map((option) => <button key={option.label} type="button" className="chip" aria-pressed={option.months === term.months} onClick={() => setTerm(option)}>{option.label}</button>)}
+          </span>
+        </p>
+      </div>
       <div className="order estimate">
-        <p className="order__label">At {formatPercent(rate, locale())} a year, by {by} you could have</p>
-        <p className="order__big" aria-live="polite">{money(total)}</p>
+        <p className="order__label">You would earn about</p>
+        <p className="order__big estimate__gain" aria-live="polite">{money(last.interest)}</p>
+        <p className="order__label">in interest by {month("long")}</p>
         <div className="bars" aria-hidden="true">
           {sampled(steps, MOST_BARS).map((step) => (
             <span key={step.month} className="bars__bar" style={{ height: (total > 0 ? (step.paidIn + step.interest) / total * 100 : 0) + "%" }}>
@@ -55,16 +65,19 @@ export function EstimateSheet({ rate, where, target, onDeposit, onClose }: Estim
             </span>
           ))}
         </div>
-        <p className="estimate__split">
-          <span><i className="dot dot--in" />{money(last.paidIn)} you put in</span>
-          <span><i className="dot dot--gain" />{money(last.interest)} earned</span>
-        </p>
+        <p className="bars__ends"><span>Today</span><span>{month("short")}</span></p>
+        <dl className="estimate__rows">
+          <div><dt><i className="dot dot--in" />Your own money</dt><dd>{money(last.paidIn)}</dd></div>
+          {added > 0 && <p>{money(first)} now, plus {money(added)} × {term.months} months</p>}
+          <div><dt><i className="dot dot--gain" />Interest you earn</dt><dd>+{money(last.interest)}</dd></div>
+          <div className="estimate__total"><dt>What you would have</dt><dd>{money(total)}</dd></div>
+        </dl>
       </div>
-      <div className="chips estimate__terms" role="group" aria-label="How long">
-        {TERMS.map((option) => <button key={option.label} type="button" className="chip" aria-pressed={option === term} onClick={() => setTerm(option)}>{option.label}</button>)}
-      </div>
-      {onDeposit && deposit && <button className="cta" type="button" onClick={() => onDeposit(deposit)}>Deposit {deposit} {source.code}</button>}
-      <p className="hint hint--center">An estimate at {target ? "the manager's target rate" : "today's rate"} for {where}, added up monthly. Rates change daily and you can lose money.</p>
+      {onDeposit && deposit && <button className="cta" type="button" onClick={() => onDeposit(deposit)}>Deposit {deposit} {source.code} now</button>}
+      <p className="hint hint--center">
+        Uses {formatPercent(rate, locale())} a year, {target ? "the rate " + where + " aims for" : "today's rate at " + where}. Rates move, so the real amount will differ, and you can lose money.
+        {added > 0 ? " You make each monthly deposit yourself." : ""}
+      </p>
     </Sheet>
   );
 }

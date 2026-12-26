@@ -2147,9 +2147,78 @@ button.ghost:hover {
   gap: 6px 9px;
 }
 
+.ask--sheet {
+  gap: 8px;
+}
+
+.ask--sheet .ask__word {
+  color: var(--muted);
+}
+
 .ask--sheet .choice {
-  background-color: var(--tint);
-  box-shadow: none;
+  background-color: var(--surface);
+  box-shadow: inset 0 0 0 1.5px rgba(23, 19, 14, 0.16);
+}
+
+.ask--sheet .choice:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+.ask--sheet .chip {
+  min-height: 38px;
+  padding: 0 13px;
+  font-size: 15px;
+  letter-spacing: 0;
+}
+
+.estimate__gain {
+  color: #a86a00;
+}
+
+.bars__ends {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.estimate__rows {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  font-size: 15px;
+}
+
+.estimate__rows div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.estimate__rows dt {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.estimate__rows dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.estimate__rows p {
+  margin: -6px 0 0 17px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.estimate__total {
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-weight: 600;
 }
 
 .estimate {
@@ -2160,8 +2229,8 @@ button.ghost:hover {
   display: flex;
   align-items: flex-end;
   gap: 3px;
-  height: 112px;
-  margin: 10px 0 6px;
+  height: 84px;
+  margin: 8px 0 4px;
 }
 
 .bars__bar {
@@ -2182,21 +2251,8 @@ button.ghost:hover {
   background: var(--ink);
 }
 
-.estimate__split {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  color: var(--muted);
-  font-size: 14px;
-}
-
-.estimate__split span {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
 .dot {
+  flex: none;
   width: 9px;
   height: 9px;
   border-radius: 50%;
@@ -2210,11 +2266,6 @@ button.ghost:hover {
   background: var(--accent);
 }
 
-.estimate__terms .chip {
-  min-height: 40px;
-  padding: 0 14px;
-  font-size: 15px;
-}
 
 .cta--gap {
   margin-top: 20px;
