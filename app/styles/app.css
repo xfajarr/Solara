@@ -2235,6 +2235,25 @@ button.ghost:hover {
   padding: 7px;
 }
 
+.coin-pair {
+  position: relative;
+  flex: none;
+  display: inline-grid;
+}
+
+.coin-pair .coin + .coin {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  width: 46%;
+  height: 46%;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 0 0 2px var(--surface);
+  font-size: 9px;
+  transform: none;
+}
+
 @media (max-width: 640px) {
   .top {
     grid-template-columns: auto 1fr;

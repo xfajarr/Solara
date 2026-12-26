@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import { useMemo, useState } from "react";
 import { AmountInput, SourcePick } from "~/components/Ask";
-import { Coin, SourceCoin } from "~/components/Coin";
+import { Coin, PlaceCoin, SourceCoin } from "~/components/Coin";
 import { EarnSheet } from "~/components/EarnSheet";
 import { EstimateSheet } from "~/components/EstimateSheet";
 import { FaucetBanner } from "~/components/FaucetBanner";
@@ -79,7 +79,7 @@ export default function Earn() {
     const venue = asset ? null : venueOf(pool);
     const inner = (
       <>
-        {asset ? <Coin asset={asset} /> : <SourceCoin source={source} />}
+        {asset ? <Coin asset={asset} /> : <PlaceCoin place={placeOf(pool)} source={source} />}
         <span className="option__names">
           <strong>{asset ? capitalized(asset.want) : held + " on " + placeOf(pool)}</strong>
           <small>{[inside(pool), asset ? pool.symbol + " by " + placeOf(pool) : pool.poolMeta].filter(Boolean).join(", ")}</small>
@@ -118,7 +118,7 @@ export default function Earn() {
 
         <div className="answer">
           <div className="answer__head">
-            <span className="answer__coin">{bestAsset ? <Coin asset={bestAsset} /> : <SourceCoin source={source} />}</span>
+            <span className="answer__coin">{bestAsset ? <Coin asset={bestAsset} /> : best ? <PlaceCoin place={placeOf(best)} source={source} /> : <SourceCoin source={source} />}</span>
             <div className="answer__main">
               <p className="answer__label">{headline(failed, Boolean(pools), best, amount, testnet)}</p>
               {failed
@@ -153,7 +153,7 @@ export default function Earn() {
             <ul className="list">
               {deposits.map((item) => (
                 <li key={item.venue.contract} className="option">
-                  <SourceCoin source={source} />
+                  <PlaceCoin place={item.venue.place} source={source} />
                   <span className="option__names"><strong>{held} on {item.venue.place}</strong><small>{item.venue.name}</small></span>
                   <span className="option__value">{formatTokens(Number(item.amount), null, locale()).text}</span>
                   <button className="mini" type="button" onClick={() => earn.open({ venue: item.venue, direction: "out", amount: item.amount, exit: item.exit, rate: null })}>Withdraw</button>
