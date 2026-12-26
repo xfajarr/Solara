@@ -1,0 +1,247 @@
+import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import { StrKey, TransactionBuilder } from '@stellar/stellar-sdk';
+import { ASSETS, SHELVES, SOURCES, QUICK_PICKS } from '../app/lib/stellar/catalog.ts';
+import { HORIZON, NETWORKS } from '../app/lib/stellar/networks.ts';
+import { minReceive, toStroops, fromStroops, parseAmount, priceImpact, trimAmount } from '../app/lib/stellar/amounts.ts';
+import { batches, pathsUrl, bestRoutes } from '../app/lib/stellar/quotes.ts';
+import { buildBuyXdr, explain, isSameTransaction, planBuy, transactionHash } from '../app/lib/stellar/buy.ts';
+import { formatTokens, formatPrice, formatPercent } from '../app/lib/format.ts';
+import { authProblem } from '../app/lib/stellar/router.ts';
+import { plain } from '../app/lib/stellar/soroban.ts';
+import { SODAX_ASSET_MANAGER, StockOrderError, checkDeposit, depositProblem } from '../app/lib/stellar/stock.ts';
+import { historyUrl, recentOnly, toPoints } from '../app/hooks/usePriceHistory.ts';
+import stockOrder from './fixtures/sodax-order.json' with { type: 'json' };
+
+const shelfIds = new Set(SHELVES.map((shelf) => shelf.id));
+const seen = new Set();
+for (const asset of ASSETS) {
+  assert.ok(!seen.has(asset.id), 'duplicate ' + asset.id);
+  seen.add(asset.id);
+  assert.ok(shelfIds.has(asset.shelf), asset.code + ' has unknown shelf');
+  assert.ok(['quote', 'venue', 'issuer'].includes(asset.access), asset.code + ' access');
+  if (asset.issuer) assert.match(asset.issuer, /^G[A-Z2-7]{55}$/, asset.code + ' issuer format');
+  assert.ok(asset.name && asset.about && asset.domain && asset.want, asset.code + ' copy');
+  assert.ok(asset.icon && existsSync(new URL('../public/' + asset.icon, import.meta.url)), asset.code + ' icon file');
+}
+
+for (const source of SOURCES) assert.ok(source.icon && existsSync(new URL('../public/' + source.icon, import.meta.url)), source.code + ' icon file');
+assert.ok(existsSync(new URL('../public/assets/brand/solara-app-icon.svg', import.meta.url)));
+for (const code of QUICK_PICKS) assert.ok(ASSETS.some((asset) => asset.code === code), 'quick pick ' + code);
+
+assert.equal(parseAmount('100'), '100');
+assert.equal(parseAmount(' 12,5 '), '12.5');
+assert.equal(parseAmount('0'), null);
+assert.equal(parseAmount('-4'), null);
+assert.equal(parseAmount('1.12345678'), null);
+assert.equal(parseAmount('abc'), null);
+assert.deepEqual(batches([1, 2, 3, 4, 5], 2), [[1, 2], [3, 4], [5]]);
+assert.ok(pathsUrl('100', ASSETS.slice(0, 2)).includes('destination_assets=USTRY%3AG'));
+assert.ok(pathsUrl('100', ASSETS.slice(0, 1)).includes('source_asset_code=USDC'));
+assert.ok(pathsUrl('5', ASSETS.slice(0, 1), SOURCES[1]).includes('source_asset_type=native'));
+assert.ok(!pathsUrl('5', ASSETS.slice(0, 1), SOURCES[1]).includes('source_asset_issuer'));
+for (const source of SOURCES.filter((item) => item.issuer)) assert.ok(ASSETS.some((asset) => asset.id === source.id) || source.code === 'USDC', source.code + ' source id');
+assert.equal(new Set(ASSETS.map((asset) => asset.want)).size, ASSETS.length);
+
+const routes = bestRoutes([
+  { destination_asset_type: 'credit_alphanum12', destination_asset_code: 'USTRY', destination_asset_issuer: 'GX', destination_amount: '90.5', path: [] },
+  { destination_asset_type: 'credit_alphanum12', destination_asset_code: 'USTRY', destination_asset_issuer: 'GX', destination_amount: '92.1742956', path: [{ asset_type: 'native' }] },
+  { destination_asset_type: 'native', destination_amount: '840.1', path: [] },
+  { destination_asset_type: 'credit_alphanum4', destination_asset_code: 'BAD', destination_asset_issuer: 'GY', destination_amount: '0.0000000', path: [] }
+]);
+assert.equal(routes.get('USTRY:GX').raw, '92.1742956');
+assert.deepEqual(routes.get('USTRY:GX').hops, ['XLM']);
+assert.equal(routes.get('native').out, 840.1);
+assert.equal(routes.has('BAD:GY'), false);
+
+assert.equal(priceImpact(100, 90, 1, 1), 0.09999999999999998);
+assert.equal(priceImpact(100, 101, 1, 1), 0);
+assert.equal(priceImpact(100, 0, 1, 1), null);
+
+assert.equal(formatTokens(92.1742956, 1.085, 'en-US').text, '92.174');
+assert.equal(formatTokens(1657.3786221, 0.0603, 'en-US').text, '1,657.4');
+assert.equal(formatTokens(0.0020633, 48466, 'en-US').text, '0.002063');
+assert.equal(formatTokens(4574396.98, 0.0000219, 'en-US').text, '4.57M');
+assert.equal(formatTokens(80097.86, 0.00125, 'en-US').text, '80.1K');
+assert.equal(formatTokens(NaN, 1, 'en-US').text, '—');
+assert.equal(formatTokens(778.123456, null, 'en-US').text, '778.1');
+assert.equal(formatTokens(0.0174312, null, 'en-US').text, '0.01743');
+assert.equal(formatTokens(9.21345, null, 'en-US').text, '9.213');
+assert.equal(formatPrice(1.0849, 'en-US').text, '$1.085');
+assert.equal(formatPrice(48466.119, 'en-US').text, '$48,466.12');
+assert.equal(formatPrice(0.0603, 'en-US').text, '$0.0603');
+assert.equal(formatPrice(0.00002186, 'en-US').text, '$0.0₄219');
+assert.equal(formatPrice(0.00002186, 'en-US').label, '$0.0000219');
+assert.equal(formatPrice(undefined, 'en-US').text, '—');
+assert.equal(formatPercent(6.59405, 'en-US'), '6.59%');
+assert.equal(formatPercent(0.00056, 'en-US'), '<0.01%');
+assert.equal(formatPercent(null, 'en-US'), '—');
+assert.equal(formatPercent(0, 'en-US'), '0%');
+assert.equal(toStroops('92.1742956'), 921742956n);
+assert.equal(toStroops('100'), 1000000000n);
+assert.equal(fromStroops(5n), '0.0000005');
+assert.equal(minReceive('92.1742956', 100), '91.2525526');
+assert.equal(minReceive('50', 100), '49.5000000');
+assert.equal(trimAmount('0.0020000'), '0.002');
+assert.equal(trimAmount('100'), '100');
+
+const me = 'GDJOWEFIOCLEKMUE2AXXQMG7VXRFW7YBLS5WLJ4NPJLGUDKPFNMTIQIV';
+const ustry = ASSETS.find((asset) => asset.code === 'USTRY');
+const usdc = SOURCES[0];
+const xlm = SOURCES[1];
+const wallet = (balances, subentries = 1) => ({ account_id: me, sequence: '1000', subentry_count: subentries, num_sponsoring: 0, num_sponsored: 0, balances });
+const native = (balance) => ({ asset_type: 'native', balance, selling_liabilities: '0.0000000' });
+const line = (asset, balance, extra = {}) => ({ asset_type: 'credit_alphanum4', asset_code: asset.code, asset_issuer: asset.issuer, balance, limit: '922337203685.4775807', selling_liabilities: '0.0000000', is_authorized: true, ...extra });
+
+const firstTime = planBuy({ account: wallet([native('5'), line(usdc, '150')]), source: usdc, target: ustry, amount: '100', quotedOut: '92.1742956' });
+assert.deepEqual(firstTime, { needsTrustline: true, destMin: '91.2525526', maxFee: '0.002', problems: [] });
+const holding = planBuy({ account: wallet([native('5'), line(usdc, '150'), line(ustry, '3')], 2), source: usdc, target: ustry, amount: '100', quotedOut: '92.1742956' });
+assert.equal(holding.needsTrustline, false);
+assert.equal(holding.maxFee, '0.001');
+assert.match(planBuy({ account: wallet([native('5'), line(usdc, '40')]), source: usdc, target: ustry, amount: '100', quotedOut: '92' }).problems[0], /You have 40 USDC available/);
+assert.match(planBuy({ account: wallet([native('1.5'), line(usdc, '150')]), source: usdc, target: ustry, amount: '100', quotedOut: '92' }).problems[0], /0\.5 XLM free/);
+assert.match(planBuy({ account: wallet([native('100')], 0), source: xlm, target: ustry, amount: '99', quotedOut: '9' }).problems[0], /You can spend up to 98\.498 XLM/);
+assert.deepEqual(planBuy({ account: wallet([native('100')], 0), source: xlm, target: ustry, amount: '98', quotedOut: '9' }).problems, []);
+assert.match(planBuy({ account: wallet([native('5'), line(usdc, '150'), line(ustry, '0', { is_authorized: false })], 2), source: usdc, target: ustry, amount: '100', quotedOut: '92' }).problems[0], /has not approved/);
+assert.match(planBuy({ account: wallet([native('5'), line(usdc, '150', { selling_liabilities: '120.0000000' })]), source: usdc, target: ustry, amount: '100', quotedOut: '92' }).problems[0], /You have 30 USDC available/);
+
+const order = { network: NETWORKS.public, account: wallet([]), source: usdc, target: ustry, amount: '100', destMin: '91.2525526', path: [{ code: 'XLM', issuer: null }], needsTrustline: true };
+const xdr = buildBuyXdr(order);
+const decoded = TransactionBuilder.fromXdr(xdr, NETWORKS.public.passphrase);
+assert.equal(decoded.source, me);
+assert.equal(decoded.sequence, '1001');
+assert.equal(decoded.fee, '20000');
+assert.equal(decoded.operations.length, 2);
+assert.equal(decoded.operations[0].type, 'changeTrust');
+assert.equal(decoded.operations[0].line.code, 'USTRY');
+assert.equal(decoded.operations[0].line.issuer, ustry.issuer);
+const swap = decoded.operations[1];
+assert.equal(swap.type, 'pathPaymentStrictSend');
+assert.equal(swap.destination, me);
+assert.equal(swap.sendAsset.code + ':' + swap.sendAsset.issuer, usdc.code + ':' + usdc.issuer);
+assert.equal(swap.sendAmount, '100.0000000');
+assert.equal(swap.destAsset.code + ':' + swap.destAsset.issuer, ustry.id);
+assert.equal(swap.destMin, '91.2525526');
+assert.equal(swap.path.length, 1);
+assert.equal(swap.path[0].isNative(), true);
+assert.ok(Number(decoded.timeBounds.maxTime) - Math.floor(Date.now() / 1000) <= 181);
+assert.ok(Number(decoded.timeBounds.maxTime) > Math.floor(Date.now() / 1000));
+assert.match(transactionHash(NETWORKS.public, xdr), /^[0-9a-f]{64}$/);
+assert.equal(TransactionBuilder.fromXdr(buildBuyXdr({ ...order, needsTrustline: false }), NETWORKS.public.passphrase).operations.length, 1);
+assert.equal(isSameTransaction(NETWORKS.public, xdr, xdr), true);
+assert.equal(isSameTransaction(NETWORKS.public, xdr, buildBuyXdr({ ...order, destMin: '1' })), false);
+assert.notEqual(transactionHash(NETWORKS.public, xdr), transactionHash(NETWORKS.testnet, xdr));
+assert.match(explain(['tx_failed', 'op_under_dest_min']), /price moved/);
+assert.match(explain(['tx_failed', 'op_something_new']), /op_something_new/);
+const router = NETWORKS.public.router;
+const usdcContract = 'CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75';
+const gloContract = 'CB226ZOEYXTBPD3QEGABTJYSKZVBP2PASEISLG3SBMTN5CE4QZUVZ3CE';
+const spend = { router, address: me, sell: usdcContract, buy: gloContract, amountIn: 1000000000n };
+const trust = (contract, who = me) => ({ function: { contract_fn: { contract_address: contract, function_name: 'trust', args: [{ address: who }] } }, sub_invocations: [] });
+const pay = (contract, amount, from = me) => ({ function: { contract_fn: { contract_address: contract, function_name: 'transfer', args: [{ address: from }, { address: router }, { i128: amount }] } }, sub_invocations: [] });
+const approval = (transfers, call = {}) => [{ credentials: 'source_account', root_invocation: { function: { contract_fn: { contract_address: router, function_name: 'execute_strategy', args: [{ address: me }, { i128: '1000000000' }, { bytes: '00' }], ...call } }, sub_invocations: transfers } }];
+assert.equal(authProblem(approval([pay(usdcContract, '1000000000')]), spend), null);
+assert.equal(authProblem(approval([pay(usdcContract, '400000000'), pay(usdcContract, '600000000')]), spend), null);
+assert.equal(authProblem(approval([pay(usdcContract, '1000000000'), trust(gloContract)]), spend), null);
+assert.match(authProblem(approval([pay(usdcContract, '1'), trust(usdcContract)]), spend), /other than your payment/);
+assert.match(authProblem(approval([pay(usdcContract, '1'), trust(gloContract, 'GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5')]), spend), /other than your payment/);
+assert.match(authProblem(approval([{ function: { contract_fn: { contract_address: gloContract, function_name: 'approve', args: [{ address: me }] } }, sub_invocations: [] }]), spend), /other than your payment/);
+assert.match(authProblem(approval([pay(usdcContract, '1000000001')]), spend), /more than your order/);
+assert.match(authProblem(approval([pay(usdcContract, '600000000'), pay(usdcContract, '600000000')]), spend), /more than your order/);
+assert.match(authProblem(approval([pay('CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA', '1')]), spend), /other than your payment/);
+assert.match(authProblem(approval([pay(usdcContract, '1', 'GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5')]), spend), /other than your payment/);
+assert.match(authProblem(approval([{ ...pay(usdcContract, '1'), sub_invocations: [pay(usdcContract, '1')] }]), spend), /other than your payment/);
+assert.match(authProblem(approval([pay(usdcContract, '1')], { contract_address: usdcContract }), spend), /does not recognise/);
+assert.match(authProblem(approval([pay(usdcContract, '1')], { function_name: 'approve' }), spend), /does not recognise/);
+assert.match(authProblem(approval([pay(usdcContract, '1')], { args: [{ address: me }, { i128: '5' }] }), spend), /does not match/);
+assert.match(authProblem([...approval([]), ...approval([])], spend), /does not recognise/);
+assert.match(authProblem([{ ...approval([])[0], credentials: { address: {} } }], spend), /does not recognise/);
+
+const stockOp = TransactionBuilder.fromXdr(stockOrder.xdr, NETWORKS.public.passphrase).operations[0];
+const stockCall = plain(stockOp.func).invoke_contract;
+const stockAuth = plain(stockOp.auth);
+const deposit = { address: stockOrder.address, sell: stockOrder.sell, amountIn: BigInt(stockOrder.amountIn), minOut: BigInt(stockOrder.minOut) };
+const placedAt = Number(stockOrder.deadline) - 300;
+const stranger = 'GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5';
+const authFor = (call, transfers = stockAuth[0].root_invocation.sub_invocations) => [{ credentials: 'source_account', root_invocation: { function: { contract_fn: call }, sub_invocations: transfers } }];
+const withData = (change) => {
+  const call = structuredClone(stockCall);
+  call.args[4].bytes = change(call.args[4].bytes);
+  return call;
+};
+const stockProblem = (call, entries = authFor(call), terms = deposit, now = placedAt) => depositProblem(call, entries, terms, now);
+const hexWord = (value) => BigInt(value).toString(16).padStart(64, '0');
+const ownKey = Buffer.from(StrKey.decodeEd25519PublicKey(stockOrder.address)).toString('hex');
+const otherKey = 'cd'.repeat(32);
+const deposited = (amount, to = SODAX_ASSET_MANAGER, token = stockOrder.sell) => ({ function: { contract_fn: { contract_address: token, function_name: 'transfer', args: [{ address: stockOrder.address }, { address: to }, { i128: amount }] } }, sub_invocations: [] });
+
+assert.equal(stockCall.contract_address, SODAX_ASSET_MANAGER);
+assert.equal(stockProblem(stockCall, stockAuth), null);
+assert.match(stockProblem(stockCall, stockAuth, { ...deposit, address: stranger }), /does not match/);
+assert.match(stockProblem(stockCall, stockAuth, { ...deposit, amountIn: deposit.amountIn - 1n }), /does not match/);
+assert.match(stockProblem(stockCall, stockAuth, { ...deposit, sell: gloContract }), /does not match/);
+assert.match(stockProblem(stockCall, stockAuth, { ...deposit, minOut: deposit.minOut + 1n }), /terms differ/);
+assert.equal(stockProblem(stockCall, stockAuth, { ...deposit, minOut: deposit.minOut - 1n }), null);
+assert.match(stockProblem(stockCall, stockAuth, deposit, Number(stockOrder.deadline)), /expiry/);
+assert.match(stockProblem(stockCall, stockAuth, deposit, Number(stockOrder.deadline) - 901), /expiry/);
+assert.match(stockProblem({ ...stockCall, contract_address: usdcContract }), /does not recognise/);
+assert.match(stockProblem({ ...stockCall, function_name: 'withdraw' }), /does not recognise/);
+assert.match(stockProblem(undefined, stockAuth), /does not recognise/);
+assert.match(stockProblem(stockCall, authFor({ ...stockCall, function_name: 'other' })), /approval/);
+assert.match(stockProblem(stockCall, [...stockAuth, ...stockAuth]), /approval/);
+assert.match(stockProblem(stockCall, [{ ...stockAuth[0], credentials: { address: {} } }]), /approval/);
+assert.match(stockProblem(stockCall, authFor(stockCall, [deposited(stockOrder.amountIn), deposited('1')])), /more than you entered/);
+assert.match(stockProblem(stockCall, authFor(stockCall, [deposited(stockOrder.amountIn, router)])), /other than your payment/);
+assert.match(stockProblem(stockCall, authFor(stockCall, [deposited('1', SODAX_ASSET_MANAGER, gloContract)])), /other than your payment/);
+assert.match(stockProblem(stockCall, authFor(stockCall, [{ ...deposited('1'), sub_invocations: [deposited('1')] }])), /other than your payment/);
+assert.equal(stockCall.args[4].bytes.split(ownKey).length, 3);
+assert.match(stockProblem(withData((data) => data.slice(0, data.lastIndexOf(ownKey)) + otherKey + data.slice(data.lastIndexOf(ownKey) + 64))), /would not deliver/);
+assert.match(stockProblem(withData((data) => data.replace(ownKey, otherKey))), /would not deliver/);
+assert.match(stockProblem(withData((data) => data.replace('016f02e3', '016f02e4'))), /would not deliver/);
+assert.match(stockProblem(withData((data) => data.replace(hexWord(stockOrder.minOut), hexWord(1)))), /terms differ/);
+assert.match(stockProblem(withData((data) => data.replace(hexWord(stockOrder.deadline) + hexWord(0), hexWord(stockOrder.deadline) + hexWord(1)))), /terms differ/);
+assert.match(stockProblem(withData((data) => data.replace(hexWord(stockOrder.deadline), hexWord(Number(stockOrder.deadline) + 86400)))), /expiry/);
+assert.throws(() => checkDeposit(NETWORKS.public, stockOrder.xdr, deposit), (error) => error instanceof StockOrderError && /expiry/.test(error.message));
+assert.throws(() => checkDeposit(NETWORKS.public, xdr, deposit), /single payment/);
+assert.throws(() => checkDeposit(NETWORKS.public, stockOrder.xdr, { ...deposit, address: stranger }), /single payment/);
+
+const chartUrl = historyUrl(HORIZON, ustry, SOURCES[0], 'hour');
+assert.ok(chartUrl.includes('base_asset_code=USTRY') && chartUrl.includes('counter_asset_code=' + SOURCES[0].code) && chartUrl.includes('resolution=3600000'), 'history url');
+assert.ok(historyUrl(HORIZON, ustry, { code: 'XLM', issuer: null }, 'day').includes('counter_asset_type=native&resolution=86400000'), 'history url for XLM');
+const chartNow = 10 * 3600000;
+const chartPoints = toPoints([{ timestamp: String(9 * 3600000), avg: '1.2' }, { timestamp: String(8 * 3600000), avg: '0' }, { timestamp: String(7 * 3600000), avg: '1.1' }], 'hour', chartNow);
+assert.deepEqual(chartPoints, [{ time: 8 * 3600, value: 1.1 }, { time: 10 * 3600, value: 1.2 }], 'buckets become ascending points without empty ones');
+assert.equal(recentOnly(chartPoints, chartNow).length, 2, 'fresh history is kept');
+assert.equal(recentOnly(chartPoints, chartNow + 8 * 86400000).length, 0, 'history older than a week is dropped');
+assert.equal(recentOnly([], chartNow).length, 0, 'no history');
+
+console.log('offline checks passed for', ASSETS.length, 'assets');
+
+if (process.argv.includes('--live')) {
+  const json = async (url) => (await fetch(url, { signal: AbortSignal.timeout(20000) })).json();
+  const tomls = new Map();
+  let failures = 0;
+  for (const asset of ASSETS.filter((item) => item.issuer)) {
+    const problems = [];
+    const account = await json(HORIZON + '/accounts/' + asset.issuer);
+    if (account.home_domain !== asset.domain) problems.push('home_domain is ' + account.home_domain);
+    const listing = await json(HORIZON + '/assets?asset_code=' + asset.code + '&asset_issuer=' + asset.issuer);
+    const record = listing._embedded?.records?.[0];
+    if (!record) problems.push('asset not found on Horizon');
+    else if (record.flags.auth_required !== (asset.access === 'issuer')) problems.push('auth_required is ' + record.flags.auth_required);
+    if (!tomls.has(asset.domain)) {
+      tomls.set(asset.domain, await fetch('https://' + asset.domain + '/.well-known/stellar.toml', { signal: AbortSignal.timeout(20000) }).then((response) => response.text()).catch(() => ''));
+    }
+    const toml = tomls.get(asset.domain);
+    const block = toml.split('[[CURRENCIES]]').find((part) => new RegExp('code\\s*=\\s*"' + asset.code + '"').test(part) && part.includes(asset.issuer));
+    if (toml && !block) problems.push('issuer toml does not list it');
+    const tomlName = toml ? block?.match(/name\s*=\s*"([^"]*)"/)?.[1] || '' : '(file unreachable from this machine)';
+    if (problems.length) failures += 1;
+    console.log((problems.length ? 'FAIL ' : toml ? 'ok   ' : 'warn ') + asset.code.padEnd(8) + asset.name.padEnd(44) + '| toml: ' + tomlName + (problems.length ? ' | ' + problems.join('; ') : ''));
+  }
+  if (failures) {
+    console.error(failures + ' catalogue entries failed live verification');
+    process.exit(1);
+  }
+  console.log('live checks passed');
+}
