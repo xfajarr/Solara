@@ -13,6 +13,7 @@ import { SODAX_ASSET_MANAGER, StockOrderError, checkDeposit, depositProblem } fr
 import { historyUrl, recentOnly, toCandles, toPoints } from '../app/hooks/usePriceHistory.ts';
 import { callFor, earnAuthProblem } from '../app/lib/stellar/earn.ts';
 import { TEST_VENUE, venueFor } from '../app/lib/stellar/venues.ts';
+import { MAX_WINDOW, MIN_WINDOW, clampView, inView, shiftedToNow, zoomAt } from '../app/lib/chartView.ts';
 import stockOrder from './fixtures/sodax-order.json' with { type: 'json' };
 
 const shelfIds = new Set(SHELVES.map((shelf) => shelf.id));
@@ -251,6 +252,19 @@ assert.match(earnAuthProblem([{ ...honestDeposit[0], credentials: { address: {} 
 assert.equal(earnAuthProblem(earnApproval(lendingPool.contract, 'submit', []), { ...earnSupply, direction: 'out' }), null, 'a withdrawal moves nothing out of the wallet');
 assert.match(earnAuthProblem(honestDeposit, { ...earnSupply, direction: 'out' }), /other than your deposit/, 'a withdrawal that also takes money');
 assert.equal(earnAuthProblem(earnApproval(earnVault.contract, 'deposit', [earnPays(earnVault.contract, '1000000000')]), { ...earnSupply, venue: earnVault }), null, 'an exact earnVault deposit passes');
+
+const week = 7 * 86400;
+assert.deepEqual(clampView({ window: week, pan: -50 }, 30 * 86400), { window: week, pan: 0 }, 'cannot pan into the future');
+assert.deepEqual(clampView({ window: week, pan: 99 * 86400 }, 30 * 86400), { window: week, pan: 23 * 86400 }, 'cannot pan past the oldest data');
+assert.equal(clampView({ window: 1, pan: 0 }, 0).window, MIN_WINDOW, 'zoom in stops');
+assert.equal(clampView({ window: 1e12, pan: 0 }, 0).window, MAX_WINDOW, 'zoom out stops');
+assert.deepEqual(zoomAt({ window: week, pan: 0 }, 0.5, 1), { window: week / 2, pan: 0 }, 'zooming at the right edge keeps the latest price in place');
+const zoomedLeft = zoomAt({ window: week, pan: 0 }, 0.5, 0);
+assert.equal(zoomedLeft.pan, week / 2, 'zooming at the left edge keeps the left edge in place');
+assert.equal(1000 - zoomedLeft.pan - zoomedLeft.window, 1000 - week, 'left edge time unchanged');
+const ticks = [{ time: 100 }, { time: 200 }, { time: 300 }, { time: 400 }];
+assert.deepEqual(inView(ticks, { window: 150, pan: 100 }, 400), [{ time: 200 }, { time: 300 }], 'only points inside the window');
+assert.deepEqual(shiftedToNow(ticks, { window: 100, pan: 100 }, 400), [{ time: 300 }, { time: 400 }], 'the view ends at now, with half a window of margin on the left');
 
 console.log('offline checks passed for', ASSETS.length, 'assets');
 
