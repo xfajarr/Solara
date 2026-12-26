@@ -12,8 +12,15 @@ const VENUES: Listing[] = [
   { project: "gami-labs", match: "EARNXLM", kind: "vault", contract: "CC6TRAPQD3NK7THUKWPV5SL2JHKQGNXZVB6S6MVYFSLRWAKEFUWZKZ7J", place: "Gami Labs", name: "earnXLM vault" }
 ];
 
+export const SODAX_ASSET_MANAGER = "CCGF33A4CO6D3BXFEKPXVCFCZBK76I3AQOZK6KIKRPAWAZR3632WHCJ3";
+
 export const TEST_VENUE: EarnVenue = { kind: "pool", contract: "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF", place: "Blend", name: "Testnet pool" };
 
 export function venueFor(pool: { project: string; poolMeta: string | null; symbol: string }): EarnVenue | null {
   return VENUES.find((venue) => venue.project === pool.project && (venue.match === pool.poolMeta || venue.match === pool.symbol)) || null;
+}
+
+export function venueAt(contract: string): string | null {
+  const venue = [...VENUES, TEST_VENUE].find((listed) => listed.contract === contract);
+  return venue ? venue.place + ", " + venue.name : null;
 }

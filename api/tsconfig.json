@@ -1,0 +1,14 @@
+{
+  "include": ["src/**/*.ts", "cloudflare.config.ts", "vite.config.ts", ".cloudflare/types"],
+  "compilerOptions": {
+    "lib": ["ES2022", "WebWorker"],
+    "types": [],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "target": "ES2022",
+    "strict": true,
+    "skipLibCheck": true
+  }
+}

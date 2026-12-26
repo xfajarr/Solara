@@ -15,6 +15,7 @@ import { callFor, earnAuthProblem } from '../app/lib/stellar/earn.ts';
 import { TEST_VENUE, venueFor } from '../app/lib/stellar/venues.ts';
 import { MAX_WINDOW, MIN_WINDOW, clampView, inView, shiftedToNow, zoomAt } from '../app/lib/chartView.ts';
 import { project, sampled } from '../app/lib/estimate.ts';
+import { classify } from '../api/src/lib/chain.ts';
 import stockOrder from './fixtures/sodax-order.json' with { type: 'json' };
 
 const shelfIds = new Set(SHELVES.map((shelf) => shelf.id));
@@ -277,6 +278,32 @@ assert.ok(saving.interest > 330 && saving.interest < 360, 'two years at 15% with
 assert.equal(sampled(project(1, 1, 5, 60), 24).length, 20, 'five years is drawn as 20 bars');
 assert.equal(sampled(project(1, 1, 5, 12), 24).length, 12, 'one year is drawn as 12 bars');
 assert.equal(sampled(project(1, 1, 5, 60), 24).at(-1).month, 60, 'the last bar is the last month');
+
+const person = 'GAAHDKVVYWJIAT7XDX4PJCV23HQJVGCOIZSDZ44DRVT3VOILGBFWJRLK';
+const usdcIssuer = 'GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN';
+const invoke = (changes) => [{ type: 'invoke_host_function', asset_balance_changes: changes }];
+const moved = (from, to, amount, asset = { asset_type: 'native' }) => ({ type: 'transfer', from, to, amount, ...asset });
+const usdcAsset = { asset_type: 'credit_alphanum4', asset_code: 'USDC', asset_issuer: usdcIssuer };
+assert.deepEqual(classify(person, invoke([moved(person, TEST_VENUE.contract, '100.0000000')])), { kind: 'deposit', venue: 'Blend, Testnet pool', paid: { code: 'XLM', issuer: null, amount: '100' }, got: null }, 'a pool deposit, as Horizon reported the testnet one');
+assert.deepEqual(classify(person, invoke([moved(TEST_VENUE.contract, person, '100.0000287')])), { kind: 'withdraw', venue: 'Blend, Testnet pool', paid: null, got: { code: 'XLM', issuer: null, amount: '100.0000287' } }, 'a pool withdrawal');
+assert.deepEqual(classify(person, invoke([moved(person, SODAX_ASSET_MANAGER, '25.0000000', usdcAsset)])), { kind: 'buy', venue: 'SODAX', paid: { code: 'USDC', issuer: usdcIssuer, amount: '25' }, got: null }, 'a stock order');
+assert.deepEqual(
+  classify(person, invoke([moved(person, lendingPool.contract, '60.0000000', usdcAsset), moved(person, lendingPool.contract, '40.0000000', usdcAsset)])).paid,
+  { code: 'USDC', issuer: usdcIssuer, amount: '100' },
+  'split transfers are added up'
+);
+const routed = classify(person, invoke([moved(person, 'CROUTERPOOL', '10.0000000', usdcAsset), moved('CROUTERPOOL', person, '99.5000000')]));
+assert.deepEqual(routed, { kind: 'buy', venue: 'Router', paid: { code: 'USDC', issuer: usdcIssuer, amount: '10' }, got: { code: 'XLM', issuer: null, amount: '99.5' } }, 'a routed swap');
+const classic = classify(person, [
+  { type: 'change_trust' },
+  { type: 'path_payment_strict_send', from: person, to: person, source_asset_type: 'credit_alphanum4', source_asset_code: 'USDC', source_asset_issuer: usdcIssuer, source_amount: '100.0000000', asset_type: 'credit_alphanum12', asset_code: 'USTRY', asset_issuer: ustry.issuer, amount: '92.1557732' }
+]);
+assert.deepEqual(classic, { kind: 'buy', venue: 'Stellar DEX', paid: { code: 'USDC', issuer: usdcIssuer, amount: '100' }, got: { code: 'USTRY', issuer: ustry.issuer, amount: '92.1557732' } }, 'a classic buy after adding a trustline');
+assert.equal(classify(person, [{ type: 'payment', from: person, to: usdcIssuer, amount: '5', asset_type: 'native' }]), null, 'a plain payment is not a Solara action');
+assert.equal(classify(person, [{ type: 'path_payment_strict_send', from: person, to: usdcIssuer, source_amount: '5', amount: '5' }]), null, 'a path payment to someone else is not a buy');
+assert.equal(classify(person, invoke([moved(usdcIssuer, TEST_VENUE.contract, '100.0000000')])), null, 'someone else\'s deposit does not count for this wallet');
+assert.equal(classify(person, invoke([moved(person, 'CUNKNOWNCONTRACT', '100.0000000')])), null, 'money sent to an unknown contract is not a deposit');
+assert.equal(classify(person, invoke([])), null, 'a contract call that moves nothing');
 
 console.log('offline checks passed for', ASSETS.length, 'assets');
 

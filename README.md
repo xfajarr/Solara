@@ -35,6 +35,21 @@ pnpm testnet     # creates a test token and buys it on Stellar testnet
 pnpm deploy      # Cloudflare Workers
 ```
 
+## Backend
+
+`api/` is a separate Worker built with Hono. It keeps a record of completed buys, deposits and withdrawals in a D1 database and serves activity and usage numbers.
+
+- `POST /v1/activity` takes a network and a transaction hash. The server reads the transaction from Stellar and works out the wallet, the kind of action and the amounts itself, so nothing the browser claims is trusted.
+- `GET /v1/activity?network=&wallet=` lists what a wallet did in Solara.
+- `GET /v1/stats` returns wallets active today and in the past 30 days, plus totals.
+
+```sh
+cd api
+pnpm install
+pnpm dev         # http://127.0.0.1:8790
+pnpm typecheck
+```
+
 ## Status
 
 Built for Stellar Hacks: Full Orbit. Not audited. Prices are live estimates. Not investment advice.

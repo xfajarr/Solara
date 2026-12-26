@@ -4,7 +4,9 @@ import { plain } from "./soroban.ts";
 import type { AuthEntry, ContractCall } from "./soroban.ts";
 import type { Network } from "./types.ts";
 
-export const SODAX_ASSET_MANAGER = "CCGF33A4CO6D3BXFEKPXVCFCZBK76I3AQOZK6KIKRPAWAZR3632WHCJ3";
+import { SODAX_ASSET_MANAGER } from "./venues.ts";
+
+export { SODAX_ASSET_MANAGER };
 
 const CREATE_INTENT = "016f02e3";
 const STELLAR_CHAIN = 27n;
