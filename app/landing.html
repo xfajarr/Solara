@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Solara · See what your USDC can buy on Stellar</title>
+  <meta name="description" content="Bonds, stock tokens, metals and local currencies on Stellar, quoted live for the amount you hold.">
+  <link rel="icon" type="image/svg+xml" href="/assets/brand/solara-app-icon.svg">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preload" as="font" type="font/woff2" crossorigin
+        href="https://fonts.gstatic.com/s/figtree/v9/_Xms-HUzqDCFdgfMm4S9DaRvzig.woff2">
+  <script>
+    document.documentElement.classList.add('has-js', 'entrance-pending');
+    window.__atlasEntranceFallback = setTimeout(function () {
+      document.documentElement.classList.remove('entrance-pending', 'entrance-playing');
+    }, 3500);
+  </script>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <main class="page">
+
+    <section class="hero">
+      <div class="hero__media">
+        <div class="hero__zoom">
+          <video class="hero__video" muted loop playsinline preload="metadata"
+                 poster="/assets/img/hero-poster.jpg"
+                 aria-hidden="true" tabindex="-1">
+            <source src="/assets/video/hero.mp4" type="video/mp4">
+          </video>
+        </div>
+        <div class="hero__scrim"></div>
+
+        <header class="nav">
+          <a class="brand" href="#">
+            <img class="brand__mark" src="/assets/svg/logo-mark.svg" alt="" aria-hidden="true">
+            <span class="brand__name">Solara</span>
+          </a>
+          <nav class="nav__menu" id="primary-menu" aria-label="Primary">
+            <a class="pill nav__link" href="/app">Assets</a>
+            <a class="pill nav__link" href="/app/stocks">Stocks</a>
+            <a class="pill nav__link" href="/app/bonds">Bonds</a>
+            <a class="pill nav__link" href="/app/earn">Yield</a>
+            <a class="pill pill--light nav__cta nav__cta--menu" href="/app">Open app</a>
+          </nav>
+          <a class="pill pill--light nav__cta" href="/app">Open app</a>
+          <button class="nav__toggle" type="button" aria-controls="primary-menu"
+                  aria-expanded="false" aria-label="Open navigation menu">
+            <span></span><span></span>
+          </button>
+        </header>
+
+        <div class="finder" id="finder" data-state="results">
+          <div class="finder__bar">
+            <div class="finder__field">
+              <span class="icon-button icon-button--soft" aria-hidden="true">
+                <img src="/assets/svg/search.svg" alt="">
+              </span>
+              <input class="finder__input" type="search" id="expert-search"
+                     placeholder="Search assets" aria-label="Search assets" autocomplete="off">
+              <span class="finder__demo" id="finder-demo" aria-hidden="true">
+                <span class="finder__demo-hint" id="demo-hint">Search assets</span>
+                <span class="finder__demo-typed" id="demo-typed"></span>
+              </span>
+            </div>
+            <div class="country">
+              <button class="country__toggle" type="button" id="country-toggle"
+                      aria-haspopup="listbox" aria-expanded="false">
+                <img class="country__icon" src="/assets/svg/globe.svg" alt="" aria-hidden="true">
+                <span class="country__label" id="country-label">All</span>
+              </button>
+              <ul class="country__menu" id="country-menu" role="listbox"
+                  aria-labelledby="country-toggle" hidden>
+                <li class="country__option" role="option" tabindex="-1" data-country="all" aria-selected="true">All</li>
+                <li class="country__option" role="option" tabindex="-1" data-country="bonds" aria-selected="false">Bonds</li>
+                <li class="country__option" role="option" tabindex="-1" data-country="dollars" aria-selected="false">Yield dollars</li>
+                <li class="country__option" role="option" tabindex="-1" data-country="stocks" aria-selected="false">Stocks</li>
+                <li class="country__option" role="option" tabindex="-1" data-country="metals" aria-selected="false">Metals</li>
+                <li class="country__option" role="option" tabindex="-1" data-country="currencies" aria-selected="false">Currencies</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="finder__roles" id="role-list">
+            <button class="pill pill--row role" type="button" data-shelf="bonds" aria-pressed="false">Bonds</button>
+            <button class="pill pill--row role" type="button" data-shelf="stocks" aria-pressed="false">Stocks</button>
+            <button class="pill pill--row role" type="button" data-shelf="metals" aria-pressed="false">Metals</button>
+          </div>
+
+          <div class="finder__results">
+            <article class="expert">
+              <a class="expert__go" href="/app?want=USTRY" aria-label="Open USTRY in the app"></a>
+              <div class="expert__who">
+                <img class="avatar avatar--art" src="/assets/tokens/ustry.webp" alt="" aria-hidden="true">
+                <div class="expert__id">
+                  <span class="expert__name">USTRY</span>
+                  <span class="expert__meta">US Treasury notes</span>
+                </div>
+              </div>
+              <div class="expert__terms">
+                <span class="expert__rate" data-quote="USTRY">Etherfuse</span>
+                <span class="expert__type" data-quote-unit>Bond token</span>
+              </div>
+            </article>
+            <article class="expert">
+              <a class="expert__go" href="/app?want=CETES" aria-label="Open CETES in the app"></a>
+              <div class="expert__who">
+                <img class="avatar" src="/assets/tokens/cetes.png" alt="" aria-hidden="true">
+                <div class="expert__id">
+                  <span class="expert__name">CETES</span>
+                  <span class="expert__meta">Mexican CETES</span>
+                </div>
+              </div>
+              <div class="expert__terms">
+                <span class="expert__rate" data-quote="CETES">Etherfuse</span>
+                <span class="expert__type" data-quote-unit>Bond token</span>
+              </div>
+            </article>
+            <article class="expert">
+              <a class="expert__go" href="/app?want=TESOURO" aria-label="Open TESOURO in the app"></a>
+              <div class="expert__who">
+                <img class="avatar" src="/assets/tokens/tesouro.png" alt="" aria-hidden="true">
+                <div class="expert__id">
+                  <span class="expert__name">TESOURO</span>
+                  <span class="expert__meta">Brazilian Tesouro</span>
+                </div>
+              </div>
+              <div class="expert__terms">
+                <span class="expert__rate" data-quote="TESOURO">Etherfuse</span>
+                <span class="expert__type" data-quote-unit>Bond token</span>
+              </div>
+            </article>
+            <p class="finder__count"><a href="/app">See every asset in the app</a></p>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="hero__foot">
+        <h1 class="hero__title">See what your USDC can buy</h1>
+        <div class="hero__aside">
+          <div class="avatar-stack" aria-hidden="true">
+            <img class="avatar avatar--ring avatar--art" src="/assets/tokens/ustry.webp" alt="" aria-hidden="true">
+            <img class="avatar avatar--ring avatar--logo" src="/assets/tokens/nvda.png" alt="" aria-hidden="true">
+            <img class="avatar avatar--ring" src="/assets/tokens/gold.png" alt="" aria-hidden="true">
+            <img class="avatar avatar--ring avatar--art" src="/assets/tokens/eurc.webp" alt="" aria-hidden="true">
+          </div>
+          <p class="hero__lede">Real-world assets on Stellar: bonds, funds, stock tokens and gold, quoted live for your amount.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="features">
+      <div class="features__row features__row--top">
+        <article class="feature feature--payroll">
+          <div class="feature__media">
+            <img class="crop crop--payroll" src="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260826_130521_74acdc41-c223-4a2b-9b50-8bf985022b0c.png" alt="" aria-hidden="true">
+            <span class="pill pill--light chip chip--payroll">100 USDC
+              <img class="chip__icon" src="/assets/svg/globe-dark.svg" alt="" aria-hidden="true"></span>
+            <img class="feature__connector" src="/assets/svg/connector.svg" alt="" aria-hidden="true">
+            <div class="mini-card mini-card--r1">
+              <span class="mini-card__who"><img class="avatar avatar--mini avatar--art" src="/assets/tokens/ustry.webp" alt="" aria-hidden="true">
+                <span class="mini-card__name">USTRY</span></span>
+              <span class="mini-card__place">T-notes</span>
+            </div>
+            <div class="mini-card mini-card--r2">
+              <span class="mini-card__who"><img class="avatar avatar--mini" src="/assets/tokens/cetes.png" alt="" aria-hidden="true">
+                <span class="mini-card__name">CETES</span></span>
+              <span class="mini-card__place">Mexico</span>
+            </div>
+            <div class="mini-card mini-card--r3">
+              <span class="mini-card__who"><img class="avatar avatar--mini" src="/assets/tokens/tesouro.png" alt="" aria-hidden="true">
+                <span class="mini-card__name">TESOURO</span></span>
+              <span class="mini-card__place">Brazil</span>
+            </div>
+          </div>
+          <h3 class="feature__title">Quote before you connect</h3>
+          <p class="feature__text">Live Stellar routes for your amount, no wallet needed</p>
+        </article>
+
+        <article class="feature feature--onboarding">
+          <div class="feature__media">
+            <img class="crop crop--onboarding" src="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260826_130521_74acdc41-c223-4a2b-9b50-8bf985022b0c.png" alt="" aria-hidden="true">
+            <span class="pill pill--light chip chip--legal">Issuer check</span>
+            <span class="pill pill--glass chip chip--labor">Home domain
+              <img class="chip__icon" src="/assets/svg/check-badge.svg" alt="" aria-hidden="true"></span>
+            <span class="pill pill--glass chip chip--data">Clawback flag
+              <img class="chip__icon" src="/assets/svg/check-badge.svg" alt="" aria-hidden="true"></span>
+            <span class="pill pill--glass chip chip--contract">Holders
+              <img class="chip__icon" src="/assets/svg/check-badge.svg" alt="" aria-hidden="true"></span>
+          </div>
+          <h3 class="feature__title">Know who issued it</h3>
+          <p class="feature__text">Every asset shows its issuer and its controls</p>
+        </article>
+      </div>
+
+      <div class="features__row features__row--bottom">
+        <article class="feature feature--benefits">
+          <div class="feature__media">
+            <img class="crop crop--cover" src="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260826_130708_e51acd98-0f33-4aa2-8bc5-0a453a732e97.png" alt="" aria-hidden="true">
+            <div class="benefit-card">
+              <div class="benefit-card__person">
+                <img class="avatar" src="/assets/tokens/usdy.png" alt="" aria-hidden="true">
+                <div class="expert__id">
+                  <span class="expert__name">USDY</span>
+                  <span class="expert__meta">Dollars with interest</span>
+                </div>
+              </div>
+              <div class="benefit-card__tags">
+                <span class="pill pill--light chip">APY by pool
+                  <img class="chip__icon" src="/assets/svg/globe-dark.svg" alt="" aria-hidden="true"></span>
+                <span class="pill pill--light chip">Pool TVL
+                  <img class="chip__icon" src="/assets/svg/globe-dark.svg" alt="" aria-hidden="true"></span>
+              </div>
+            </div>
+          </div>
+          <h3 class="feature__title">Compare yield by pool</h3>
+          <p class="feature__text">The best rates in large pools first, with the source and time</p>
+        </article>
+
+        <article class="feature feature--experts">
+          <div class="feature__media">
+            <img class="crop crop--cover" src="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260826_130708_58c53874-8db1-44ec-9073-cc8cf2ecad57.png" alt="" aria-hidden="true">
+            <div class="mini-finder">
+              <div class="mini-finder__field">
+                <span class="icon-button icon-button--soft" aria-hidden="true">
+                  <img src="/assets/svg/search.svg" alt=""></span>
+                <span class="mini-finder__placeholder">Search </span>
+              </div>
+              <div class="country country--static">
+                <img class="country__icon" src="/assets/svg/globe.svg" alt="" aria-hidden="true">
+                <span class="country__label">Stocks</span>
+              </div>
+            </div>
+          </div>
+          <h3 class="feature__title">Find what rarely gets listed</h3>
+          <p class="feature__text">Stock tokens, metals and currencies beyond the usual pairs</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="showcase">
+      <h2 class="showcase__title">Say what you want, see what you get</h2>
+      <figure class="showcase__figure showcase__figure--app">
+        <img class="shot" src="/assets/img/app-assets.png" width="780" height="1688" loading="lazy" decoding="async"
+             alt="The Solara app: the sentence I want US bonds with 100 USDC, and a card showing about 92 USTRY">
+      </figure>
+      <h2 class="showcase__title showcase__title--second">The best rates, with the source next to them</h2>
+      <figure class="showcase__figure showcase__figure--second showcase__figure--app">
+        <img class="shot" src="/assets/img/app-yield.png" width="780" height="1688" loading="lazy" decoding="async"
+             alt="The Solara app showing the four best yield rates among large Stellar pools">
+      </figure>
+    </section>
+
+  </main>
+  <footer class="foot">
+    <p>You buy from your own wallet. Solara never holds your money or keys. Quotes are live estimates from Stellar's public Horizon API, and the amount you receive can differ.</p>
+    <p>Nothing here is investment advice. Tokens carry issuer, liquidity and price risk, and some are restricted in certain countries.</p>
+  </footer>
+  <script type="application/json" id="finder-catalog">__FINDER_CATALOG__</script>
+  <script src="/js/script.js"></script>
+</body>
+</html>
