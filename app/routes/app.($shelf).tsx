@@ -200,7 +200,7 @@ export default function Buy() {
 
       {menu === "want" && <AssetMenu quotes={quotes} onClose={() => setMenu(null)} />}
       {menu === "source" && <SourceMenu title="Pay with" onClose={() => setMenu(null)} />}
-      {menu === "chart" && selected && <PriceChart asset={selected} source={source} price={quoted ? quoted.price : null} hourly={history.points} issuerPrice={issuerPrice} onClose={() => setMenu(null)} />}
+      {menu === "chart" && selected && <PriceChart asset={selected} source={source} price={quoted ? quoted.price : null} hourly={history} issuerPrice={issuerPrice} onClose={() => setMenu(null)} />}
       {order.review && selected && <ReviewSheet review={order.review} target={selected} impact={impact} onConfirm={order.confirm} onClose={order.close} />}
     </>
   );

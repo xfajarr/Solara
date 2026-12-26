@@ -1,14 +1,14 @@
 import { Suspense, lazy, useState } from "react";
 import { Sheet, SheetHead } from "~/components/Sheet";
-import { usePriceHistory } from "~/hooks/usePriceHistory";
-import type { PricePoint, Resolution } from "~/hooks/usePriceHistory";
+import { RESOLUTION_MS, usePriceHistory } from "~/hooks/usePriceHistory";
+import type { PriceHistory, Resolution } from "~/hooks/usePriceHistory";
 import type { IssuerPrice } from "~/lib/bonds.server";
 import { formatMoney, formatPercent, formatPrice, formatTokens, locale } from "~/lib/format";
 import type { Asset, Source } from "~/lib/stellar/types";
 import { useSession } from "~/session";
 
 type Range = { label: string; secs: number; resolution: Resolution; words: string };
-type PriceChartProps = { asset: Asset; source: Source; price: number | null; hourly: PricePoint[]; issuerPrice?: IssuerPrice; onClose: () => void };
+type PriceChartProps = { asset: Asset; source: Source; price: number | null; hourly: PriceHistory; issuerPrice?: IssuerPrice; onClose: () => void };
 
 const DAY = 86400;
 const RANGES: Range[] = [
@@ -25,9 +25,11 @@ const Liveline = lazy(() => import("liveline").then((module) => ({ default: modu
 export function PriceChart({ asset, source, price, hourly, issuerPrice, onClose }: PriceChartProps) {
   const { network } = useSession();
   const [range, setRange] = useState(RANGES[1]);
+  const [candles, setCandles] = useState(false);
   const daily = usePriceHistory({ horizon: network.horizon, asset, source, resolution: "day", enabled: range.resolution === "day" });
-  const history = range.resolution === "day" ? daily.points : hourly;
-  const loading = range.resolution === "day" && daily.status === "loading";
+  const loaded = range.resolution === "day" ? daily : hourly;
+  const history = loaded.points;
+  const loading = loaded.status === "loading";
 
   const now = Date.now() / 1000;
   const lastTrade = history.length ? history[history.length - 1] : null;
@@ -50,19 +52,27 @@ export function PriceChart({ asset, source, price, hourly, issuerPrice, onClose 
       <div className="chart__plot">
         <Suspense fallback={null}>
           <Liveline
+            mode={candles ? "candle" : "line"} candles={loaded.candles} candleWidth={RESOLUTION_MS[range.resolution] / 1000}
             data={data} value={latest ?? 0} loading={loading} window={range.secs} theme="light" color={INK}
             exaggerate momentum={false} referenceLine={reference} formatValue={money} formatTime={(time) => clock.format(time * 1000)}
             emptyText={lastTrade ? "No " + asset.code + " trades in the " + range.words : "No recent " + asset.code + " trades"}
           />
         </Suspense>
       </div>
-      <div className="chart__ranges" role="group" aria-label="Time range">
-        {RANGES.map((option) => (
-          <button key={option.label} type="button" className="chip" aria-pressed={option === range} onClick={() => setRange(option)}>{option.label}</button>
-        ))}
+      <div className="chart__controls">
+        <div className="chart__ranges" role="group" aria-label="Time range">
+          {RANGES.map((option) => (
+            <button key={option.label} type="button" className="chip" aria-pressed={option === range} onClick={() => setRange(option)}>{option.label}</button>
+          ))}
+        </div>
+        <div className="net" role="group" aria-label="Chart type" data-active={candles ? 1 : 0}>
+          <button type="button" className="net__item" aria-pressed={!candles} onClick={() => setCandles(false)}>Line</button>
+          <button type="button" className="net__item" aria-pressed={candles} onClick={() => setCandles(true)}>Candles</button>
+        </div>
       </div>
       <p className="hint hint--center">
-        Average price of trades on the Stellar exchange, in {source.code}.
+        {candles ? "Each candle is one " + range.resolution + " of trades" : "Average price of trades"} on the Stellar exchange, in {source.code}.
+        {candles ? " A long thin line is a single trade far from the usual price." : ""}
         {reference ? " The dashed line is the issuer's own value, " + money(reference.value) + "." : ""}
         {!loading && !lastTrade ? " Nobody has traded " + asset.code + " for " + source.code + " there in the past week." : ""}
       </p>

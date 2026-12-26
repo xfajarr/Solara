@@ -951,10 +951,27 @@ button.price__main:hover {
   height: 260px;
 }
 
+.chart__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
 .chart__ranges {
   display: flex;
-  justify-content: center;
-  gap: 8px;
+  gap: 6px;
+}
+
+.chart .net {
+  background: var(--tint);
+  box-shadow: none;
+}
+
+.chart__ranges .chip {
+  min-width: 46px;
+  padding: 0 12px;
 }
 
 .more {

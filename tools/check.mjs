@@ -10,7 +10,7 @@ import { formatTokens, formatPrice, formatPercent } from '../app/lib/format.ts';
 import { authProblem } from '../app/lib/stellar/router.ts';
 import { plain } from '../app/lib/stellar/soroban.ts';
 import { SODAX_ASSET_MANAGER, StockOrderError, checkDeposit, depositProblem } from '../app/lib/stellar/stock.ts';
-import { historyUrl, recentOnly, toPoints } from '../app/hooks/usePriceHistory.ts';
+import { historyUrl, recentOnly, toCandles, toPoints } from '../app/hooks/usePriceHistory.ts';
 import stockOrder from './fixtures/sodax-order.json' with { type: 'json' };
 
 const shelfIds = new Set(SHELVES.map((shelf) => shelf.id));
@@ -209,7 +209,13 @@ const chartUrl = historyUrl(HORIZON, ustry, SOURCES[0], 'hour');
 assert.ok(chartUrl.includes('base_asset_code=USTRY') && chartUrl.includes('counter_asset_code=' + SOURCES[0].code) && chartUrl.includes('resolution=3600000'), 'history url');
 assert.ok(historyUrl(HORIZON, ustry, { code: 'XLM', issuer: null }, 'day').includes('counter_asset_type=native&resolution=86400000'), 'history url for XLM');
 const chartNow = 10 * 3600000;
-const chartPoints = toPoints([{ timestamp: String(9 * 3600000), avg: '1.2' }, { timestamp: String(8 * 3600000), avg: '0' }, { timestamp: String(7 * 3600000), avg: '1.1' }], 'hour', chartNow);
+const chartBuckets = [
+  { timestamp: String(9 * 3600000), avg: '1.2', open: '1.1', high: '1.3', low: '1.0', close: '1.2' },
+  { timestamp: String(8 * 3600000), avg: '0', open: '0', high: '0', low: '0', close: '0' },
+  { timestamp: String(7 * 3600000), avg: '1.1', open: '1.1', high: '1.1', low: '1.1', close: '1.1' }
+];
+const chartPoints = toPoints(chartBuckets, 'hour', chartNow);
+assert.deepEqual(toCandles(chartBuckets), [{ time: 7 * 3600, open: 1.1, high: 1.1, low: 1.1, close: 1.1 }, { time: 9 * 3600, open: 1.1, high: 1.3, low: 1, close: 1.2 }], 'buckets become ascending candles at the bucket start');
 assert.deepEqual(chartPoints, [{ time: 8 * 3600, value: 1.1 }, { time: 10 * 3600, value: 1.2 }], 'buckets become ascending points without empty ones');
 assert.equal(recentOnly(chartPoints, chartNow).length, 2, 'fresh history is kept');
 assert.equal(recentOnly(chartPoints, chartNow + 8 * 86400000).length, 0, 'history older than a week is dropped');
