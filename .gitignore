@@ -1,0 +1,21 @@
+node_modules
+build
+.cache
+backup
+.testnet-keys.json
+.DS_Store
+.env
+.env.*
+
+.react-router
+.cloudflare
+.dev.vars
+
+# wrangler files
+.wrangler
+.dev.vars*
+!.dev.vars.example
+!.env.example
+
+solara-assets.zip
+asset-brief.md

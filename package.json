@@ -1,0 +1,49 @@
+{
+  "name": "solara",
+  "private": true,
+  "sideEffects": false,
+  "type": "module",
+  "scripts": {
+    "dev": "react-router dev",
+    "build": "react-router build",
+    "start": "react-router-serve ./build/server/index.js",
+    "check": "node tools/check.mjs",
+    "check:live": "node tools/check.mjs --live",
+    "testnet": "node tools/testnet.mjs",
+    "typecheck": "react-router typegen && tsc",
+    "deploy": "cf deploy",
+    "cf-typegen": "cf workers types",
+    "testnet:router": "node tools/router-testnet.mjs"
+  },
+  "dependencies": {
+    "@creit.tech/stellar-wallets-kit": "^2.8.0",
+    "@react-router/node": "8.5.5",
+    "@react-router/serve": "8.5.5",
+    "@stellar/stellar-sdk": "^17.5.0",
+    "liveline": "0.0.7",
+    "react": "^19.2.7",
+    "react-dom": "^19.2.7",
+    "react-router": "8.5.5"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "^2.2.3",
+    "@react-router/dev": "8.5.5",
+    "@react-router/fs-routes": "8.5.5",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "cf": "^1.4.0",
+    "isbot": "^5.1.0",
+    "typescript": "^5.6.0",
+    "vite": "^7.0.0",
+    "vite-tsconfig-paths": "^5.1.0"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "packageManager": "pnpm@10.33.2",
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
+  }
+}
