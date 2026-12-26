@@ -26,8 +26,8 @@ export function PlaceCoin({ place, source }: { place: string; source: Source }) 
   if (!logo || broken) return <SourceCoin source={source} />;
   return (
     <span className="coin-pair">
-      <img className="coin" src={"/assets/platforms/" + logo + ".png"} alt="" width={96} height={96} onError={() => setBroken(true)} />
       <SourceCoin source={source} />
+      <img className="coin" src={"/assets/platforms/" + logo + ".png"} alt="" width={96} height={96} onError={() => setBroken(true)} />
     </span>
   );
 }
