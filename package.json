@@ -13,7 +13,8 @@
     "typecheck": "react-router typegen && tsc",
     "deploy": "cf deploy",
     "cf-typegen": "cf workers types",
-    "testnet:router": "node tools/router-testnet.mjs"
+    "testnet:router": "node tools/router-testnet.mjs",
+    "testnet:earn": "node tools/earn-testnet.mjs"
   },
   "dependencies": {
     "@creit.tech/stellar-wallets-kit": "^2.8.0",
