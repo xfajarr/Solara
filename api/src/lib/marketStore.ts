@@ -43,10 +43,10 @@ export async function refreshMarkets(db: D1Database, batch: number, now: number)
 }
 
 export async function fillGaps(db: D1Database, now: number): Promise<number> {
-  const gaps = await db.prepare("SELECT id FROM markets WHERE source IS NULL OR source != 'exchange'").all<{ id: string }>();
+  const gaps = await db.prepare("SELECT id FROM markets WHERE price IS NULL OR (source IS NOT NULL AND source != 'exchange')").all<{ id: string }>();
   if (!gaps.results.length) return 0;
   const references = await referencesFor(new Set(gaps.results.map((row) => row.id)), now);
-  const fill = db.prepare("UPDATE markets SET price = ?, source = ?, change_7d = ?, spark = ? WHERE id = ? AND (source IS NULL OR source != 'exchange')");
+  const fill = db.prepare("UPDATE markets SET price = ?, source = ?, change_7d = ?, spark = ? WHERE id = ? AND (price IS NULL OR (source IS NOT NULL AND source != 'exchange'))");
   if (references.length) await db.batch(references.map((found) => fill.bind(found.price, found.source, found.change7d, JSON.stringify(found.spark), found.id)));
   return references.length;
 }

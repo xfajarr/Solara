@@ -75,12 +75,17 @@ async function get<T>(url: string): Promise<T> {
   return (await response.json()) as T;
 }
 
+function missed(what: string, error: unknown): never[] {
+  console.warn("No " + what + " this round: " + (error as Error).message);
+  return [];
+}
+
 export async function referencesFor(wanted: Set<string>, now: number): Promise<Reference[]> {
   const codes = ASSETS.filter((asset) => wanted.has(marketId(asset))).map((asset) => asset.code);
   const wantsStock = codes.some((code) => ROBINHOOD_TOKENS[code]);
   const [quotes, bonds] = await Promise.all([
-    wantsStock ? get<StockQuote[]>(COINGECKO + Object.values(ROBINHOOD_TOKENS).join(",")).catch(() => []) : [],
-    get<{ stablebonds: Bond[] }>(ETHERFUSE).then((body) => body.stablebonds.filter((bond) => codes.includes(bond.symbol)), () => [])
+    wantsStock ? get<StockQuote[]>(COINGECKO + Object.values(ROBINHOOD_TOKENS).join(",")).catch((error) => missed("stock prices", error)) : [],
+    get<{ stablebonds: Bond[] }>(ETHERFUSE).then((body) => body.stablebonds.filter((bond) => codes.includes(bond.symbol)), (error) => missed("bond values", error))
   ]);
   const currencies = [...new Set([...bonds.map((bond) => bond.bondCurrency), ...codes.flatMap((code) => PEGGED_TO[code] || [])])].filter((currency) => currency !== "USD");
   const rates = currencies.length ? await dollarRates(currencies, now) : new Map<string, number>();
