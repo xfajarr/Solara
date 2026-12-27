@@ -1,3 +1,4 @@
+import { ASSETS } from "./stellar/catalog.ts";
 import type { AssetRef } from "./stellar/types.ts";
 
 export type PriceSource = "exchange" | "issuer" | "reflector" | "coingecko" | "tradexyz";
@@ -41,11 +42,41 @@ export const ROBINHOOD_TOKENS: Record<string, string> = {
 
 export const COINGECKO_MARKETS = "https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&sparkline=true&price_change_percentage=7d&ids=";
 
+export type StockQuote = { id: string; current_price: number | null; price_change_percentage_7d_in_currency: number | null; sparkline_in_7d?: { price: number[] } };
+
+const SPARK_POINTS = 8;
+
+export function thinned(prices: number[], points: number): number[] {
+  if (prices.length <= points) return prices;
+  return Array.from({ length: points }, (unused, index) => prices[Math.round(index * (prices.length - 1) / (points - 1))]);
+}
+
+export function stockPrice(quote: StockQuote | undefined): Pick<Market, "price" | "source" | "change7d" | "spark"> | null {
+  if (!quote || !quote.current_price || quote.current_price <= 0) return null;
+  const change = quote.price_change_percentage_7d_in_currency;
+  return { price: quote.current_price, source: "coingecko", change7d: change == null ? null : change / 100, spark: thinned(quote.sparkline_in_7d?.price || [], SPARK_POINTS) };
+}
+
 export const marketId = (ref: AssetRef) => (ref.issuer ? ref.code + ":" + ref.issuer : "XLM");
 
 export async function loadMarkets(api: string, signal?: AbortSignal): Promise<Map<string, Market>> {
   const response = await fetch(api + "/v1/markets", { signal });
   if (!response.ok) throw new Error("Markets responded " + response.status);
   const body = (await response.json()) as { markets: Market[] };
-  return new Map(body.markets.map((market) => [market.id, market]));
+  return withStockPrices(new Map(body.markets.map((market) => [market.id, market])), signal);
+}
+
+async function withStockPrices(markets: Map<string, Market>, signal?: AbortSignal): Promise<Map<string, Market>> {
+  const unpriced = ASSETS.filter((asset) => ROBINHOOD_TOKENS[asset.code] && markets.get(marketId(asset))?.price == null);
+  if (!unpriced.length) return markets;
+  const quotes = await fetch(COINGECKO_MARKETS + unpriced.map((asset) => ROBINHOOD_TOKENS[asset.code]).join(","), { signal })
+    .then((response) => (response.ok ? (response.json() as Promise<StockQuote[]>) : []), () => [] as StockQuote[]);
+  const now = Math.floor(Date.now() / 1000);
+  for (const asset of unpriced) {
+    const id = marketId(asset);
+    const found = stockPrice(quotes.find((quote) => quote.id === ROBINHOOD_TOKENS[asset.code]));
+    const known = markets.get(id) || { id, volume7d: 0, marketCap: null, holders: null, tradedAt: null, updatedAt: now };
+    if (found) markets.set(id, { ...known, ...found, pricedAt: now });
+  }
+  return markets;
 }

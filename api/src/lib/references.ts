@@ -1,16 +1,16 @@
-import { COINGECKO_MARKETS, ROBINHOOD_TOKENS, marketId } from "../../../app/lib/markets.ts";
-import type { PriceSource } from "../../../app/lib/markets.ts";
+import { COINGECKO_MARKETS, ROBINHOOD_TOKENS, marketId, stockPrice, thinned } from "../../../app/lib/markets.ts";
+import type { PriceSource, StockQuote } from "../../../app/lib/markets.ts";
 import { ASSETS } from "../../../app/lib/stellar/catalog.ts";
 import { dollarRates } from "./reflector.ts";
 
 export type Reference = { id: string; price: number; source: PriceSource; change7d: number | null; spark: number[] };
-export type StockQuote = { id: string; current_price: number | null; price_change_percentage_7d_in_currency: number | null; sparkline_in_7d?: { price: number[] } };
+export { thinned };
+export type { StockQuote };
 export type Perp = { name: string; markPx: string };
 export type Bond = { symbol: string; bondCurrency: string; tokenPriceDecimal: string };
 
 const FUND_SHARE_DOLLARS: Record<string, number> = { BENJI: 1 };
 const PEGGED_TO: Record<string, string> = { GBPZ: "GBP", EURZ: "EUR", EURC: "EUR", EURMTL: "EUR", ZARZ: "ZAR", NGNC: "NGN", ARS: "ARS", PEN: "PEN" };
-const SPARK_POINTS = 8;
 const TRADE_XYZ = "https://api.hyperliquid.xyz/info";
 const ETHERFUSE = "https://api.etherfuse.com/lookup/stablebonds";
 const TIMEOUT_MS = 15000;
@@ -18,18 +18,11 @@ const CLIENT = "price-reader/1.0";
 
 const listed = (code: string) => ASSETS.find((asset) => asset.code === code);
 
-export function thinned(prices: number[], points: number): number[] {
-  if (prices.length <= points) return prices;
-  return Array.from({ length: points }, (unused, index) => prices[Math.round(index * (prices.length - 1) / (points - 1))]);
-}
-
 export function stockReferences(quotes: StockQuote[]): Reference[] {
   return Object.entries(ROBINHOOD_TOKENS).flatMap(([code, coin]) => {
     const asset = listed(code);
-    const quote = quotes.find((found) => found.id === coin);
-    if (!asset || !quote || !quote.current_price || quote.current_price <= 0) return [];
-    const change = quote.price_change_percentage_7d_in_currency;
-    return [{ id: marketId(asset), price: quote.current_price, source: "coingecko" as const, change7d: change == null ? null : change / 100, spark: thinned(quote.sparkline_in_7d?.price || [], SPARK_POINTS) }];
+    const found = stockPrice(quotes.find((quote) => quote.id === coin));
+    return asset && found && found.price !== null && found.source ? [{ id: marketId(asset), price: found.price, source: found.source, change7d: found.change7d, spark: found.spark }] : [];
   });
 }
 
