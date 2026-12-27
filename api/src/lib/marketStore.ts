@@ -3,12 +3,12 @@ import type { Market } from "./markets.ts";
 import { referencesFor } from "./references.ts";
 
 type Row = {
-  id: string; price: number | null; source: Market["source"]; change_7d: number | null; volume_7d: number; supply: number | null;
+  id: string; price: number | null; source: Market["source"]; priced_at: number | null; change_7d: number | null; volume_7d: number; supply: number | null;
   holders: number | null; spark: string; traded_at: number | null; updated_at: number;
 };
 
 const marketOf = (row: Row): Market => ({
-  id: row.id, price: row.price, source: row.price === null ? null : row.source, change7d: row.change_7d, volume7d: row.volume_7d,
+  id: row.id, price: row.price, source: row.price === null ? null : row.source, pricedAt: row.price === null ? null : row.priced_at, change7d: row.change_7d, volume7d: row.volume_7d,
   marketCap: row.price !== null && row.supply !== null ? row.price * row.supply : null, holders: row.holders,
   spark: JSON.parse(row.spark) as number[], tradedAt: row.traded_at, updatedAt: row.updated_at
 });
@@ -22,8 +22,8 @@ export async function refreshMarkets(db: D1Database, batch: number, now: number)
   const stalest = [...LISTED].sort((a, b) => (known.get(marketId(a)) ?? 0) - (known.get(marketId(b)) ?? 0)).slice(0, batch);
   const fresh = await Promise.all(stalest.map((ref) => loadMarket(ref, now).catch(() => null)));
   const traded = db.prepare(
-    "INSERT INTO markets (id, price, source, change_7d, volume_7d, supply, holders, spark, traded_at, updated_at) VALUES (?, ?, 'exchange', ?, ?, ?, ?, ?, ?, ?) "
-    + "ON CONFLICT(id) DO UPDATE SET price = excluded.price, source = 'exchange', change_7d = excluded.change_7d, volume_7d = excluded.volume_7d, supply = excluded.supply, "
+    "INSERT INTO markets (id, price, source, change_7d, volume_7d, supply, holders, spark, traded_at, updated_at, priced_at) VALUES (?, ?, 'exchange', ?, ?, ?, ?, ?, ?, ?, ?) "
+    + "ON CONFLICT(id) DO UPDATE SET price = excluded.price, source = 'exchange', priced_at = excluded.priced_at, change_7d = excluded.change_7d, volume_7d = excluded.volume_7d, supply = excluded.supply, "
     + "holders = excluded.holders, spark = excluded.spark, traded_at = excluded.traded_at, updated_at = excluded.updated_at"
   );
   const untraded = db.prepare(
@@ -35,7 +35,7 @@ export async function refreshMarkets(db: D1Database, batch: number, now: number)
   const rows = fresh.filter((market) => market !== null);
   if (rows.length) {
     await db.batch(rows.map((m) => (m.price !== null
-      ? traded.bind(m.id, m.price, m.change7d, m.volume7d, m.supply, m.holders, JSON.stringify(m.spark), m.tradedAt, m.updatedAt)
+      ? traded.bind(m.id, m.price, m.change7d, m.volume7d, m.supply, m.holders, JSON.stringify(m.spark), m.tradedAt, m.updatedAt, m.updatedAt)
       : untraded.bind(m.id, m.volume7d, m.supply, m.holders, m.tradedAt, m.updatedAt))));
   }
   await fillGaps(db, now);
@@ -46,7 +46,7 @@ export async function fillGaps(db: D1Database, now: number): Promise<number> {
   const gaps = await db.prepare("SELECT id FROM markets WHERE price IS NULL OR (source IS NOT NULL AND source != 'exchange')").all<{ id: string }>();
   if (!gaps.results.length) return 0;
   const references = await referencesFor(new Set(gaps.results.map((row) => row.id)), now);
-  const fill = db.prepare("UPDATE markets SET price = ?, source = ?, change_7d = ?, spark = ? WHERE id = ? AND (price IS NULL OR (source IS NOT NULL AND source != 'exchange'))");
-  if (references.length) await db.batch(references.map((found) => fill.bind(found.price, found.source, found.change7d, JSON.stringify(found.spark), found.id)));
+  const fill = db.prepare("UPDATE markets SET price = ?, source = ?, change_7d = ?, spark = ?, priced_at = ? WHERE id = ? AND (price IS NULL OR (source IS NOT NULL AND source != 'exchange'))");
+  if (references.length) await db.batch(references.map((found) => fill.bind(found.price, found.source, found.change7d, JSON.stringify(found.spark), now, found.id)));
   return references.length;
 }

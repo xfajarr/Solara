@@ -39,6 +39,7 @@ export function summarize(ref: AssetRef, buckets: DayBucket[], supply: Supply | 
     id: marketId(ref),
     price,
     source: price === null ? null : "exchange",
+    pricedAt: price === null ? null : now,
     supply: units,
     change7d: fresh && week.length > 1 ? last.price / week[0].price - 1 : isDollar ? 0 : null,
     volume7d: week.reduce((sum, day) => sum + day.volume, 0),

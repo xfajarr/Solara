@@ -17,7 +17,7 @@ import { MAX_WINDOW, MIN_WINDOW, clampView, inView, shiftedToNow, zoomAt } from 
 import { project, sampled } from '../app/lib/estimate.ts';
 import { classify } from '../api/src/lib/chain.ts';
 import { LISTED, marketId, summarize } from '../api/src/lib/markets.ts';
-import { bondReferences, peggedReferences, stockReferences, thinned } from '../api/src/lib/references.ts';
+import { bondReferences, peggedReferences, perpReferences, stockReferences, thinned } from '../api/src/lib/references.ts';
 import stockOrder from './fixtures/sodax-order.json' with { type: 'json' };
 
 const shelfIds = new Set(SHELVES.map((shelf) => shelf.id));
@@ -334,7 +334,7 @@ const idOf = (code) => marketId(ASSETS.find((asset) => asset.code === code));
 assert.deepEqual(thinned([1, 2, 3], 8), [1, 2, 3], 'short series are kept');
 assert.deepEqual(thinned(Array.from({ length: 168 }, (unused, hour) => hour), 8), [0, 24, 48, 72, 95, 119, 143, 167], 'a week of hours becomes eight points that end on the latest');
 const nvidia = stockReferences([{ id: 'nvidia-robinhood-tokenized-stock', current_price: 141.6, price_change_percentage_7d_in_currency: 0.54, sparkline_in_7d: { price: [140, 141, 141.6] } }, { id: 'apple-robinhood-tokenized-stock', current_price: null, price_change_percentage_7d_in_currency: null }]);
-assert.deepEqual(nvidia, [{ id: idOf('NVDA'), price: 141.6, source: 'reference', change7d: 0.0054, spark: [140, 141, 141.6] }], 'a stock with no quote gets no price');
+assert.deepEqual(nvidia, [{ id: idOf('NVDA'), price: 141.6, source: 'coingecko', change7d: 0.0054, spark: [140, 141, 141.6] }], 'a stock with no quote gets no price');
 const fx = new Map([['EUR', 1.07], ['GBP', 1.28]]);
 const eurob = bondReferences([{ symbol: 'EUROB', bondCurrency: 'EUR', tokenPriceDecimal: '1.035511' }, { symbol: 'KTB', bondCurrency: 'KRW', tokenPriceDecimal: '1.02' }, { symbol: 'USTRY', bondCurrency: 'USD', tokenPriceDecimal: '1.0849' }, { symbol: 'MEX', bondCurrency: 'MXN', tokenPriceDecimal: '1' }], fx);
 assert.deepEqual(eurob.map((bond) => bond.id), [idOf('EUROB'), idOf('USTRY')], 'a bond without a rate, or one Solara does not list, gets no price');
@@ -342,7 +342,9 @@ assert.ok(Math.abs(eurob[0].price - 1.035511 * 1.07) < 1e-9 && eurob[0].source =
 assert.equal(eurob[1].price, 1.0849, 'a dollar bond needs no rate');
 const pegs = peggedReferences(fx);
 assert.deepEqual(pegs.find((peg) => peg.id === idOf('BENJI')), { id: idOf('BENJI'), price: 1, source: 'issuer', change7d: null, spark: [] }, 'one fund share is one dollar');
-assert.equal(pegs.find((peg) => peg.id === idOf('GBPZ')).price, 1.28, 'a pound token takes the pound rate');
+assert.deepEqual([pegs.find((peg) => peg.id === idOf('GBPZ')).price, pegs.find((peg) => peg.id === idOf('GBPZ')).source], [1.28, 'reflector'], 'a pound token takes the pound rate');
+const marks = perpReferences([{ name: 'xyz:NVDA', markPx: '141.59' }, { name: 'xyz:SP500', markPx: '7401.9' }], ['NVDA', 'SPY']);
+assert.deepEqual(marks, [{ id: idOf('NVDA'), price: 141.59, source: 'tradexyz', change7d: null, spark: [] }], 'an index is not taken as the price of a fund');
 assert.equal(pegs.find((peg) => peg.id === idOf('ZARZ')), undefined, 'no rate, no price');
 
 console.log('offline checks passed for', ASSETS.length, 'assets');
