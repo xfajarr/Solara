@@ -16,6 +16,7 @@ import { TEST_VENUE, venueFor } from '../app/lib/stellar/venues.ts';
 import { MAX_WINDOW, MIN_WINDOW, clampView, inView, shiftedToNow, zoomAt } from '../app/lib/chartView.ts';
 import { project, sampled } from '../app/lib/estimate.ts';
 import { classify } from '../api/src/lib/chain.ts';
+import { LISTED, marketId, summarize } from '../api/src/lib/markets.ts';
 import stockOrder from './fixtures/sodax-order.json' with { type: 'json' };
 
 const shelfIds = new Set(SHELVES.map((shelf) => shelf.id));
@@ -304,6 +305,27 @@ assert.equal(classify(person, [{ type: 'path_payment_strict_send', from: person,
 assert.equal(classify(person, invoke([moved(usdcIssuer, TEST_VENUE.contract, '100.0000000')])), null, 'someone else\'s deposit does not count for this wallet');
 assert.equal(classify(person, invoke([moved(person, 'CUNKNOWNCONTRACT', '100.0000000')])), null, 'money sent to an unknown contract is not a deposit');
 assert.equal(classify(person, invoke([])), null, 'a contract call that moves nothing');
+
+const marketNow = 100 * 86400;
+const dayBucket = (daysAgo, avg, volume) => ({ timestamp: String((marketNow - daysAgo * 86400) * 1000), avg: String(avg), counter_volume: String(volume) });
+const heldBy = { accounts: { authorized: 1214 }, balances: { authorized: '1000.0000000' }, liquidity_pools_amount: '100.0000000', contracts_amount: '400.0000000', claimable_balances_amount: '0.5000000' };
+const bondMarket = summarize(ustry, [dayBucket(0, 1.1, 50), dayBucket(3, 1.05, 20), dayBucket(7, 1, 30)], heldBy, marketNow);
+assert.equal(bondMarket.id, 'USTRY:' + ustry.issuer);
+assert.equal(bondMarket.price, 1.1);
+assert.ok(Math.abs(bondMarket.change7d - 0.1) < 1e-9, 'change over the week');
+assert.equal(bondMarket.volume7d, 100, 'volume in dollars over the week');
+assert.ok(Math.abs(bondMarket.marketCap - 1500.5 * 1.1) < 1e-6, 'size counts tokens in wallets, pools, contracts and claimable balances');
+assert.equal(bondMarket.holders, 1214);
+assert.deepEqual(bondMarket.spark, [1, 1.05, 1.1], 'oldest price first');
+const staleMarket = summarize(ustry, [dayBucket(30, 150, 9)], heldBy, marketNow);
+assert.deepEqual([staleMarket.price, staleMarket.change7d, staleMarket.marketCap, staleMarket.spark.length, staleMarket.volume7d], [null, null, null, 0, 0], 'a month-old trade is not a price');
+assert.equal(staleMarket.tradedAt, marketNow - 30 * 86400);
+const dollarMarket = summarize(SOURCES[0], [], heldBy, marketNow);
+assert.deepEqual([dollarMarket.price, dollarMarket.change7d], [1, 0], 'the dollar the others are priced in');
+assert.equal(summarize({ code: 'XLM', issuer: null }, [dayBucket(1, 0.11, 5)], null, marketNow).marketCap, null, 'no supply figure for XLM');
+assert.equal(marketId({ code: 'XLM', issuer: null }), 'XLM');
+assert.equal(new Set(LISTED.map(marketId)).size, LISTED.length, 'no asset is listed twice');
+assert.ok(LISTED.length >= ASSETS.length && LISTED.length <= ASSETS.length + SOURCES.length, 'catalogue plus the payment assets');
 
 console.log('offline checks passed for', ASSETS.length, 'assets');
 
