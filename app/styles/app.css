@@ -1550,6 +1550,12 @@ li.option .mini {
   margin-top: 18px;
 }
 
+.net.net--foot {
+  display: none;
+  width: max-content;
+  margin: 8px auto 14px;
+}
+
 .fine {
   width: min(560px, 100%);
   margin-inline: auto;
@@ -2341,6 +2347,14 @@ button.ghost:hover {
 
   .fine {
     padding-bottom: calc(100px + env(safe-area-inset-bottom));
+  }
+
+  .net.net--top {
+    display: none;
+  }
+
+  .net.net--foot {
+    display: grid;
   }
 
   .top--on .logo__full {

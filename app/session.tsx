@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { useWallet } from "~/hooks/useWallet";
 import { announceActivity, reportActivity } from "~/lib/activity";
@@ -9,8 +9,12 @@ import { catalogFor } from "~/lib/stellar/catalog";
 import { NETWORKS } from "~/lib/stellar/networks";
 import type { Asset, Catalog, Network, NetworkId, Source } from "~/lib/stellar/types";
 
+export type Mode = "lite" | "pro";
+
 type Session = {
   config: AppConfig;
+  mode: Mode;
+  setMode: (mode: Mode) => void;
   networkId: NetworkId;
   network: Network;
   testnet: boolean;
@@ -31,6 +35,7 @@ type Session = {
 };
 
 const START_AMOUNT: Record<NetworkId, string> = { public: "100", testnet: "25" };
+const MODE_KEY = "solara.mode";
 
 const SessionContext = createContext<Session | null>(null);
 
@@ -46,6 +51,16 @@ export function SessionProvider({ config, children }: { config: AppConfig; child
   const [sourceId, setSourceId] = useState("");
   const [amountInput, setAmountInput] = useState({ text: START_AMOUNT.public, typed: false });
   const [activityKey, setActivityKey] = useState(0);
+  const [mode, setModeState] = useState<Mode>("lite");
+
+  useEffect(() => {
+    if (localStorage.getItem(MODE_KEY) === "pro") setModeState("pro");
+  }, []);
+
+  const setMode = (next: Mode) => {
+    setModeState(next);
+    localStorage.setItem(MODE_KEY, next);
+  };
 
   const network = NETWORKS[networkId];
   const catalog = useMemo(() => catalogFor(networkId), [networkId]);
@@ -76,6 +91,8 @@ export function SessionProvider({ config, children }: { config: AppConfig; child
 
   const session: Session = {
     config,
+    mode,
+    setMode,
     networkId,
     network,
     testnet: networkId === "testnet",

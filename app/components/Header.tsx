@@ -3,21 +3,26 @@ import type { MouseEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { Icon } from "~/components/Icon";
 import type { IconName } from "~/components/Icon";
+import { ModeSwitch, NetworkSwitch } from "~/components/Switches";
 import { WalletMenu } from "~/components/WalletMenu";
 import { useSession } from "~/session";
+import type { Mode } from "~/session";
 
 export type View = "buy" | "earn" | "holdings";
 
-const TABS: { view: View; to: string; icon: IconName; label: string }[] = [
-  { view: "buy", to: "/app", icon: "bag", label: "Buy" },
-  { view: "earn", to: "/app/earn", icon: "leaf", label: "Earn" },
-  { view: "holdings", to: "/app/holdings", icon: "holdings", label: "Holdings" }
-];
+type Tab = { view: View; to: string; icon: IconName; label: string };
+
+const EARN: Tab = { view: "earn", to: "/app/earn", icon: "leaf", label: "Earn" };
+const TABS_BY_MODE: Record<Mode, Tab[]> = {
+  lite: [{ view: "buy", to: "/app", icon: "bag", label: "Buy" }, EARN, { view: "holdings", to: "/app/holdings", icon: "holdings", label: "Holdings" }],
+  pro: [{ view: "buy", to: "/app", icon: "stocks", label: "Explore" }, EARN, { view: "holdings", to: "/app/holdings", icon: "holdings", label: "Portfolio" }]
+};
 
 const PILL_LEAD_MS = 170;
 
 export function Header({ view }: { view: View }) {
-  const { testnet, switchNetwork, wallet } = useSession();
+  const { mode, wallet } = useSession();
+  const TABS = TABS_BY_MODE[mode];
   const current = TABS.findIndex((tab) => tab.view === view);
   const [picked, setPicked] = useState({ from: current, to: current });
   const active = picked.from === current ? picked.to : current;
@@ -44,10 +49,8 @@ export function Header({ view }: { view: View }) {
         ))}
       </nav>
       <div className="top__side">
-        <div className="net" role="group" aria-label="Network" data-active={testnet ? 1 : 0}>
-          <button type="button" className="net__item" aria-pressed={!testnet} onClick={() => switchNetwork("public")}>Mainnet</button>
-          <button type="button" className="net__item" aria-pressed={testnet} onClick={() => switchNetwork("testnet")}>Testnet</button>
-        </div>
+        <ModeSwitch />
+        <NetworkSwitch className="net--top" />
         {wallet.address
           ? <WalletMenu address={wallet.address} />
           : <button type="button" className="wallet" onClick={wallet.connect}>Connect</button>}

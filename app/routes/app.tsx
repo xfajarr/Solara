@@ -1,5 +1,6 @@
 import { Outlet, useLocation } from "react-router";
 import type { LinksFunction, MetaFunction } from "react-router";
+import { NetworkSwitch } from "~/components/Switches";
 import { Header } from "~/components/Header";
 import type { View } from "~/components/Header";
 import { WalletSheets } from "~/components/WalletSheets";
@@ -41,6 +42,7 @@ export default function AppLayout({ loaderData }: Route.ComponentProps) {
         <Outlet />
       </main>
       <WalletSheets />
+      <NetworkSwitch className="net--foot" />
       <footer className="fine">You buy from your own wallet. Solara never holds your money or keys. Prices are live estimates and can change. Not investment advice. Icons: Solar by 480 Design, CC BY 4.0.</footer>
     </SessionProvider>
   );
