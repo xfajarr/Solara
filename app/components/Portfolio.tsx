@@ -64,7 +64,7 @@ export function Portfolio({ holdings }: { holdings: Holding[] }) {
       <section className="panel folio" aria-label="Total value">
         <p className="order__label">What you hold is worth</p>
         <p className="folio__total" aria-live="polite">{markets || testnet ? money(testnet ? null : total) : "…"}</p>
-        {change !== null && <p className="folio__change"><Change value={change} /><span>in the past week, for what you hold today</span></p>}
+        {change !== null && <p className="folio__change"><Change value={change} /><span>this week, for what you hold now</span></p>}
         {total > 0 && <div className={change !== null && change < 0 ? "trend trend--down folio__chart" : "trend folio__chart"}><Spark points={series} /></div>}
         <div className="folio__actions">
           <Link className="ghost" to="/app">Buy</Link>

@@ -1319,7 +1319,7 @@ button.price__main:hover {
   font-weight: 600;
 }
 
-.folio__chart {
+.trend.folio__chart {
   width: 100%;
   margin: 8px 0 4px;
 }
