@@ -14,6 +14,7 @@ Live: https://solara.xfajarr-web3.workers.dev
 - **Issuer check.** For Etherfuse bonds, the issuer's own value is shown next to the price you pay.
 - **Price chart.** History from trades on the Stellar exchange, drawn with liveline.
 - **Earn.** Compares yearly rates for what you hold.
+- **Two modes.** Lite is the one-sentence buy. Pro is a brokerage-style app: a catalogue sorted by weekly volume, a page per asset with its chart, and a portfolio with total value.
 - **Testnet mode.** A play-money wallet and a faucet button to try the whole flow.
 
 ## Stack
@@ -42,6 +43,7 @@ pnpm deploy      # Cloudflare Workers
 - `POST /v1/activity` takes a network and a transaction hash. The server reads the transaction from Stellar and works out the wallet, the kind of action and the amounts itself, so nothing the browser claims is trusted.
 - `GET /v1/activity?network=&wallet=` lists what a wallet did in Solara.
 - `GET /v1/stats` returns wallets active today and in the past 30 days, plus totals.
+- `GET /v1/markets` returns price, weekly change, weekly volume, size and holders for every listed asset, worked out from Horizon and refreshed by a scheduled job.
 
 ```sh
 cd api
