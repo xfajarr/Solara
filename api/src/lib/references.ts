@@ -27,6 +27,7 @@ const SPARK_POINTS = 8;
 const COINGECKO = "https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&sparkline=true&price_change_percentage=7d&ids=";
 const ETHERFUSE = "https://api.etherfuse.com/lookup/stablebonds";
 const TIMEOUT_MS = 15000;
+const CLIENT = "price-reader/1.0";
 
 const listed = (code: string) => ASSETS.find((asset) => asset.code === code);
 
@@ -69,7 +70,7 @@ export function peggedReferences(rates: Map<string, number>): Reference[] {
 }
 
 async function get<T>(url: string): Promise<T> {
-  const response = await fetch(url, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(TIMEOUT_MS) });
+  const response = await fetch(url, { headers: { Accept: "application/json", "User-Agent": CLIENT }, signal: AbortSignal.timeout(TIMEOUT_MS) });
   if (!response.ok) throw new Error(new URL(url).hostname + " responded " + response.status);
   return (await response.json()) as T;
 }

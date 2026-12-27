@@ -1,5 +1,6 @@
 import { LISTED, loadMarket, marketId } from "./markets.ts";
 import type { Market } from "./markets.ts";
+import { referencesFor } from "./references.ts";
 
 type Row = {
   id: string; price: number | null; source: Market["source"]; change_7d: number | null; volume_7d: number; supply: number | null;
@@ -37,5 +38,15 @@ export async function refreshMarkets(db: D1Database, batch: number, now: number)
       ? traded.bind(m.id, m.price, m.change7d, m.volume7d, m.supply, m.holders, JSON.stringify(m.spark), m.tradedAt, m.updatedAt)
       : untraded.bind(m.id, m.volume7d, m.supply, m.holders, m.tradedAt, m.updatedAt))));
   }
+  await fillGaps(db, now);
   return rows.length;
+}
+
+export async function fillGaps(db: D1Database, now: number): Promise<number> {
+  const gaps = await db.prepare("SELECT id FROM markets WHERE source IS NULL OR source != 'exchange'").all<{ id: string }>();
+  if (!gaps.results.length) return 0;
+  const references = await referencesFor(new Set(gaps.results.map((row) => row.id)), now);
+  const fill = db.prepare("UPDATE markets SET price = ?, source = ?, change_7d = ?, spark = ? WHERE id = ? AND (source IS NULL OR source != 'exchange')");
+  if (references.length) await db.batch(references.map((found) => fill.bind(found.price, found.source, found.change7d, JSON.stringify(found.spark), found.id)));
+  return references.length;
 }
