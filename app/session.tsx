@@ -1,7 +1,9 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
+import { useMarkets } from "~/hooks/useMarkets";
 import { useWallet } from "~/hooks/useWallet";
 import { announceActivity, reportActivity } from "~/lib/activity";
+import type { Market } from "~/lib/markets";
 import type { Wallet } from "~/hooks/useWallet";
 import type { AppConfig } from "~/lib/settings.server";
 import { parseAmount } from "~/lib/stellar/amounts";
@@ -15,6 +17,7 @@ type Session = {
   config: AppConfig;
   mode: Mode;
   setMode: (mode: Mode) => void;
+  markets: Map<string, Market> | null;
   networkId: NetworkId;
   network: Network;
   testnet: boolean;
@@ -57,6 +60,8 @@ export function SessionProvider({ config, children }: { config: AppConfig; child
     if (localStorage.getItem(MODE_KEY) === "pro") setModeState("pro");
   }, []);
 
+  const markets = useMarkets(config.api, mode === "pro" && networkId === "public");
+
   const setMode = (next: Mode) => {
     setModeState(next);
     localStorage.setItem(MODE_KEY, next);
@@ -93,6 +98,7 @@ export function SessionProvider({ config, children }: { config: AppConfig; child
     config,
     mode,
     setMode,
+    markets,
     networkId,
     network,
     testnet: networkId === "testnet",

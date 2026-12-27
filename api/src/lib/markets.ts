@@ -1,18 +1,11 @@
+import { marketId } from "../../../app/lib/markets.ts";
+import type { Market } from "../../../app/lib/markets.ts";
 import { ASSETS, SOURCES } from "../../../app/lib/stellar/catalog.ts";
 import { HORIZON } from "../../../app/lib/stellar/networks.ts";
 import type { AssetRef } from "../../../app/lib/stellar/types.ts";
 
-export type Market = {
-  id: string;
-  price: number | null;
-  change7d: number | null;
-  volume7d: number;
-  marketCap: number | null;
-  holders: number | null;
-  spark: number[];
-  tradedAt: number | null;
-  updatedAt: number;
-};
+export { marketId };
+export type { Market };
 export type DayBucket = { timestamp: string; avg: string; counter_volume: string };
 export type Supply = { accounts: { authorized: number }; balances: { authorized: string }; liquidity_pools_amount: string; contracts_amount: string; claimable_balances_amount: string };
 
@@ -21,8 +14,6 @@ const WEEK_BUCKETS = 8;
 const FRESH_FOR_SECONDS = 7 * DAY;
 const TIMEOUT_MS = 12000;
 const DOLLAR = SOURCES[0];
-
-export const marketId = (ref: AssetRef) => (ref.issuer ? ref.code + ":" + ref.issuer : "XLM");
 
 export const LISTED: AssetRef[] = [...SOURCES, ...ASSETS]
   .map(({ code, issuer }) => ({ code, issuer: issuer || null }))
