@@ -1195,6 +1195,63 @@ button.price__main:hover {
   color: var(--muted);
 }
 
+.field--page {
+  margin-top: 16px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.chips--scroll {
+  flex-wrap: nowrap;
+  margin: 14px -18px 0;
+  padding: 0 18px 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.chips--scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.chips--scroll .chip {
+  flex: none;
+  min-height: 40px;
+  font-size: 15px;
+}
+
+.trend {
+  flex: none;
+  width: 64px;
+  color: var(--good);
+}
+
+.trend--down {
+  color: var(--bad-ink);
+}
+
+.trend .spark {
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: 28px;
+  color: inherit;
+}
+
+.change {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.option__value--stack .change--up,
+.change--up {
+  color: var(--good);
+}
+
+.option__value--stack .change--down,
+.change--down {
+  color: var(--bad-ink);
+}
+
 .menu__list {
   flex: 1 1 auto;
   overflow-y: auto;
