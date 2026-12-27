@@ -9,7 +9,7 @@ import { Stage } from "~/components/Stage";
 import { useIssuerPrices } from "~/hooks/useIssuerPrices";
 import { usePriceHistory } from "~/hooks/usePriceHistory";
 import { capitalized, formatTokens, formatUsd, locale } from "~/lib/format";
-import { marketId } from "~/lib/markets";
+import { PRICE_FROM, marketId } from "~/lib/markets";
 import { useSession } from "~/session";
 
 export default function AssetPage() {
@@ -61,6 +61,7 @@ export default function AssetPage() {
       <dl className="stats">
         {facts.map((fact) => <div key={fact.label}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}
       </dl>
+      {market?.source && <p className="hint hint--center hint--source">{PRICE_FROM[market.source]}</p>}
 
       {held > 0 && (
         <p className="panel panel--row">

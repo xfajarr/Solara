@@ -15,6 +15,13 @@ export type Market = {
   updatedAt: number;
 };
 
+export const PRICE_FROM: Record<PriceSource, string> = {
+  exchange: "Price from this week's trades on the Stellar exchange.",
+  issuer: "Price is the value its issuer publishes, in dollars.",
+  oracle: "Price is its currency's rate from the Reflector oracle on Stellar.",
+  reference: "Price of the Robinhood stock token it is backed by, from CoinGecko."
+};
+
 export const marketId = (ref: AssetRef) => (ref.issuer ? ref.code + ":" + ref.issuer : "XLM");
 
 export async function loadMarkets(api: string, signal?: AbortSignal): Promise<Map<string, Market>> {

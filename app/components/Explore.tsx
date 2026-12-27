@@ -61,7 +61,7 @@ export function Explore() {
       {shown.length > 0
         ? <ul className="list list--gap">{shown.map((asset) => <Row key={asset.id} asset={asset} market={markets?.get(marketId(asset))} />)}</ul>
         : <p className="hint">Nothing matches.</p>}
-      {!testnet && <p className="hint hint--center hint--source">Busiest first, by trades against USDC on the Stellar exchange in the past week. A dash means no trade there this week.</p>}
+      {!testnet && <p className="hint hint--center hint--source">Busiest first, by trades against USDC on the Stellar exchange in the past week. Where an asset did not trade there, its price comes from its issuer, the Reflector oracle or CoinGecko.</p>}
     </>
   );
 }
