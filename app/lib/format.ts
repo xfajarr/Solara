@@ -61,6 +61,10 @@ export function formatUsd(value: number | null | undefined, locale: string): str
   return new Intl.NumberFormat(locale, { style: "currency", currency: "USD", currencyDisplay: "narrowSymbol", notation: "compact", maximumFractionDigits: 1 }).format(value);
 }
 
+export function formatDollars(value: number, locale: string): string {
+  return new Intl.NumberFormat(locale, { style: "currency", currency: "USD", currencyDisplay: "narrowSymbol", maximumFractionDigits: 2 }).format(value);
+}
+
 export function formatMoney(value: number, currency: string, locale: string): string {
   return new Intl.NumberFormat(locale, { style: "currency", currency, currencyDisplay: currency === "USD" ? "narrowSymbol" : "code", minimumFractionDigits: 4, maximumFractionDigits: 4 }).format(value);
 }

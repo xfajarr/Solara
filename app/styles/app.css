@@ -1292,6 +1292,62 @@ button.price__main:hover {
   font-size: clamp(22px, 6.2vw, 30px);
 }
 
+.folio {
+  gap: 6px;
+}
+
+.folio__total {
+  margin: 0;
+  font-size: clamp(38px, 11vw, 52px);
+  font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: -0.05em;
+}
+
+.folio__change {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.folio__change .change {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.folio__chart {
+  width: 100%;
+  margin: 8px 0 4px;
+}
+
+.folio__chart .spark {
+  height: 84px;
+}
+
+.folio__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.folio__actions .ghost {
+  color: var(--ink);
+}
+
+.folio__actions .ghost:first-child {
+  background: var(--ink);
+  color: #ffffff;
+}
+
+span.option:hover {
+  background: none;
+}
+
 .field--page {
   margin-top: 16px;
   background: var(--surface);

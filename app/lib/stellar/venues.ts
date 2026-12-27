@@ -24,3 +24,7 @@ export function venueAt(contract: string): string | null {
   const venue = [...VENUES, TEST_VENUE].find((listed) => listed.contract === contract);
   return venue ? venue.place + ", " + venue.name : null;
 }
+
+export function venuesFor(code: string): EarnVenue[] {
+  return VENUES.filter((venue) => venue.kind === "pool" || venue.match === "EARN" + code);
+}

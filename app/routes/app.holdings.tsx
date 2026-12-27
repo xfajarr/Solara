@@ -1,6 +1,7 @@
 import { Coin, SourceCoin, UnknownCoin } from "~/components/Coin";
 import { FaucetBanner } from "~/components/FaucetBanner";
 import { Icon } from "~/components/Icon";
+import { Portfolio } from "~/components/Portfolio";
 import { Stage } from "~/components/Stage";
 import { useActivity } from "~/hooks/useActivity";
 import type { ActivityEntry, Sum } from "~/lib/activity";
@@ -17,6 +18,7 @@ function holdingsOf(account: Account | null | undefined, catalog: Catalog) {
       return {
         key: code + ":" + (issuer || ""),
         code,
+        issuer,
         amount: Number(line.balance),
         asset: catalog.assets.find((item) => item.code === code && item.issuer === issuer),
         source: catalog.sources.find((item) => item.code === code && item.issuer === issuer)
@@ -42,7 +44,7 @@ function actionText({ kind, paid, got }: ActivityEntry): string {
 }
 
 export default function Holdings() {
-  const { config, catalog, network, networkId, wallet, activityKey } = useSession();
+  const { config, catalog, network, networkId, wallet, activityKey, mode } = useSession();
   const activity = useActivity({ api: config.api, network: networkId, wallet: wallet.address, refreshKey: activityKey });
   const day = new Intl.DateTimeFormat(locale(), { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
   const connected = Boolean(wallet.address);
@@ -52,10 +54,11 @@ export default function Holdings() {
   return (
     <Stage labelledBy="holdings-title">
       <FaucetBanner />
-      <h1 className="title" id="holdings-title">What you hold</h1>
-      {status && <p className="hint" role="status">{status}</p>}
-      {!connected && <button className="cta cta--gap" type="button" onClick={wallet.connect}>Connect wallet</button>}
-      {lines.length > 0 && (
+      {mode === "pro" && <Portfolio holdings={lines} />}
+      {mode === "lite" && <h1 className="title" id="holdings-title">What you hold</h1>}
+      {mode === "lite" && status && <p className="hint" role="status">{status}</p>}
+      {mode === "lite" && !connected && <button className="cta cta--gap" type="button" onClick={wallet.connect}>Connect wallet</button>}
+      {mode === "lite" && lines.length > 0 && (
         <ul className="list list--gap">
           {lines.map((line) => (
             <li key={line.key} className="option">
