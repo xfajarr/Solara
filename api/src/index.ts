@@ -6,6 +6,7 @@ import { refreshMarkets } from "./lib/marketStore.ts";
 import { forget, record, waiting } from "./lib/store.ts";
 import { activity } from "./routes/activity.ts";
 import { REFRESH_BATCH, marketsRoute } from "./routes/markets.ts";
+import { ratesRoute } from "./routes/rates.ts";
 import { statsRoute } from "./routes/stats.ts";
 
 const app = new Hono<AppEnv>();
@@ -15,6 +16,7 @@ app.get("/", (c) => c.json({ name: "solara-api", ok: true }));
 app.route("/v1/activity", activity);
 app.route("/v1/stats", statsRoute);
 app.route("/v1/markets", marketsRoute);
+app.route("/v1/rates", ratesRoute);
 app.notFound((c) => c.json({ error: "Not found." }, 404));
 app.onError((error, c) => {
   console.error(error);

@@ -10,6 +10,7 @@
     "migrate:local": "cf d1 migrations apply 546d471b-5efb-4d43-925d-8441b3023cfe --local"
   },
   "dependencies": {
+    "@stellar/stellar-base": "^15.0.0",
     "hono": "5.0.6"
   },
   "devDependencies": {
