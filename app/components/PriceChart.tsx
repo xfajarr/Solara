@@ -11,7 +11,8 @@ import type { Asset, Source } from "~/lib/stellar/types";
 import { useSession } from "~/session";
 
 type Range = { label: string; secs: number; words: string };
-type PriceChartProps = { asset: Asset; source: Source; price: number | null; hourly: PriceHistory; issuerPrice?: IssuerPrice; onClose: () => void };
+type ChartPanelProps = { asset: Asset; source: Source; price: number | null; hourly: PriceHistory; issuerPrice?: IssuerPrice };
+type PriceChartProps = ChartPanelProps & { onClose: () => void };
 
 const DAY = 86400;
 const RANGES: Range[] = [
@@ -30,7 +31,7 @@ const labelScale = (price: number) => 10 ** Math.max(0, 3 - Math.floor(Math.log1
 
 const Liveline = lazy(() => import("liveline").then((module) => ({ default: module.Liveline })));
 
-export function PriceChart({ asset, source, price, hourly, issuerPrice, onClose }: PriceChartProps) {
+export function ChartPanel({ asset, source, price, hourly, issuerPrice }: ChartPanelProps) {
   const { network } = useSession();
   const [view, setView] = useState<ChartView>({ window: RANGES[1].secs, pan: 0 });
   const [candles, setCandles] = useState(false);
@@ -100,8 +101,7 @@ export function PriceChart({ asset, source, price, hourly, issuerPrice, onClose 
   };
 
   return (
-    <Sheet onClose={onClose} labelledBy="chart-title" className="chart">
-      <SheetHead id="chart-title" title={asset.code + " price"} onClose={onClose} />
+    <>
       <p className="chart__now">
         <strong>{latest ? money(latest) : "—"}</strong>
         {change !== null && <span className={change < 0 ? "chart__change chart__change--down" : "chart__change"}>{(change > 0 ? "+" : "") + formatPercent(change * 100, locale())} in {range ? "the " + range.words : "this view"}</span>}
@@ -137,6 +137,15 @@ export function PriceChart({ asset, source, price, hourly, issuerPrice, onClose 
         {issuerValue ? " The dashed line is the issuer's own value, " + money(issuerValue) + "." : ""}
         {!loading && !lastTrade ? " Nobody has traded " + asset.code + " for " + source.code + " there in the past week." : ""}
       </p>
+    </>
+  );
+}
+
+export function PriceChart({ onClose, ...panel }: PriceChartProps) {
+  return (
+    <Sheet onClose={onClose} labelledBy="chart-title" className="chart">
+      <SheetHead id="chart-title" title={panel.asset.code + " price"} onClose={onClose} />
+      <ChartPanel {...panel} />
     </Sheet>
   );
 }
