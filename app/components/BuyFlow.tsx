@@ -7,6 +7,7 @@ import { Icon } from "~/components/Icon";
 import { PriceBlock } from "~/components/PriceBlock";
 import { PriceChart } from "~/components/PriceChart";
 import { ReviewSheet } from "~/components/ReviewSheet";
+import type { Compared } from "~/components/ReviewSheet";
 import { SourceMenu } from "~/components/SourceMenu";
 import { useIssuerPrices } from "~/hooks/useIssuerPrices";
 import { useOffers } from "~/hooks/useOffers";
@@ -94,6 +95,15 @@ export function BuyFlow({ fixed = false }: { fixed?: boolean }) {
   const impact = route && reference && paid > Number(REFERENCE_AMOUNT) ? priceImpact(paid, route.out, Number(REFERENCE_AMOUNT), reference.out) : null;
   const issuerPrice = selected && issuerPrices ? issuerPrices[selected.code] : undefined;
   const premium = issuerPrice && issuerPrice.currency === "USD" && source.dollar && price ? price / issuerPrice.price - 1 : null;
+
+  const compared: Compared[] = [
+    ...(classic ? [{ name: "Stellar DEX", out: classic.out, usable: true }] : []),
+    ...offers.map((offer) => ({
+      name: offer.venue === "xoxno" ? offer.via.join(" and ") + ", through the router" : offer.venue === "sodax" ? "SODAX" : "Stellar Broker",
+      out: Number(offer.out),
+      usable: offer.venue !== "broker"
+    }))
+  ];
 
   const noSellers = swappable && Boolean(amount) && quotes.status === "ready" && !route && !searching;
   const offer = swappable && Boolean(amount) && quotes.status !== "error" && !noSellers;
@@ -184,7 +194,7 @@ export function BuyFlow({ fixed = false }: { fixed?: boolean }) {
       {menu === "want" && <AssetMenu quotes={quotes} onClose={() => setMenu(null)} />}
       {menu === "source" && <SourceMenu title="Pay with" onClose={() => setMenu(null)} />}
       {menu === "chart" && selected && <PriceChart asset={selected} source={source} price={quoted ? quoted.price : null} hourly={history} issuerPrice={issuerPrice} onClose={() => setMenu(null)} />}
-      {order.review && selected && <ReviewSheet review={order.review} target={selected} impact={impact} onConfirm={order.confirm} onClose={order.close} />}
+      {order.review && selected && <ReviewSheet review={order.review} target={selected} impact={impact} compared={compared} onConfirm={order.confirm} onClose={order.close} />}
     </>
   );
 }

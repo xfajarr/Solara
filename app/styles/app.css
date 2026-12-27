@@ -1324,7 +1324,7 @@ button.price__main:hover {
   margin: 8px 0 4px;
 }
 
-.folio__chart .spark {
+.trend.folio__chart .spark {
   height: 84px;
 }
 
@@ -2209,6 +2209,67 @@ li.option .mini {
   flex: 1 1 auto;
   height: 1px;
   background: var(--line);
+}
+
+.compare {
+  display: grid;
+  gap: 8px;
+  padding: 0 4px;
+}
+
+.compare ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.compare li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 16px;
+  background: var(--tint);
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.compare li span {
+  flex: 1 1 auto;
+  display: grid;
+  min-width: 0;
+}
+
+.compare li small {
+  font-size: 12px;
+}
+
+.compare li strong {
+  flex: none;
+  font-weight: 500;
+}
+
+.compare li.is-best {
+  background: #fff6e3;
+  color: var(--ink);
+}
+
+.compare li.is-best strong {
+  font-weight: 600;
+}
+
+.compare em {
+  flex: none;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #ffffff;
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 600;
 }
 
 .terms {

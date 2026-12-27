@@ -9,7 +9,8 @@ import { useSession } from "~/session";
 
 type Open = Extract<Review, { quote: unknown }>;
 type Done = Extract<Review, { step: "done" }>;
-type ReviewSheetProps = { review: Review; target: Asset; impact: number | null; onConfirm: () => void; onClose: () => void };
+export type Compared = { name: string; out: number; usable: boolean };
+type ReviewSheetProps = { review: Review; target: Asset; impact: number | null; compared: Compared[]; onConfirm: () => void; onClose: () => void };
 
 const STRONG_IMPACT = 0.1;
 const RESTRICTED_COUNTRIES = "https://docs.robinhood.com/rhj/restricted-jurisdictions";
@@ -23,7 +24,27 @@ function confirmLabel(step: Open["step"], trial: boolean, code: string) {
   return "Sending to Stellar…";
 }
 
-function OrderCheck({ review, target, impact, onConfirm, onClose }: { review: Open; target: Asset; impact: number | null; onConfirm: () => void; onClose: () => void }) {
+function PriceSearch({ compared, code }: { compared: Compared[]; code: string }) {
+  const ranked = [...compared].sort((a, b) => b.out - a.out);
+  const best = ranked.find((place) => place.usable);
+  if (ranked.length < 2) return null;
+  return (
+    <div className="compare">
+      <p className="order__label">How we got your price</p>
+      <ul>
+        {ranked.map((place) => (
+          <li key={place.name} className={place === best ? "is-best" : undefined}>
+            <span>{place.name}{!place.usable && <small>Solara cannot buy here yet</small>}</span>
+            <strong>{formatTokens(place.out, null, locale()).text} {code}</strong>
+            {place === best && <em>Best</em>}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function OrderCheck({ review, target, impact, compared, onConfirm, onClose }: Omit<ReviewSheetProps, "review"> & { review: Open }) {
   const { amount, source, network, wallet } = useSession();
   const venue = review.quote.offer ? review.quote.offer.venue : null;
   const stock = venue === "sodax";
@@ -40,6 +61,7 @@ function OrderCheck({ review, target, impact, onConfirm, onClose }: { review: Op
         <p className="order__label">You get about</p>
         <p className="order__big">{amountOf(target, review.quote.raw)}</p>
       </div>
+      <PriceSearch compared={compared} code={target.code} />
       <ul className="terms">
         <li><Icon name="shield" size={22} /><span>At least <span className="num">{trimAmount(review.plan.destMin)}</span> {target.code}. {stock ? "If nobody fills the order at that price, it expires and SODAX sends your " + paying + " back." : "If the price moves past that, the order cancels itself."}</span></li>
         {venue === "xoxno" && <li><Icon name="verified" size={22} /><span>Bought on {review.quote.hops.join(" and ")} through the XOXNO router. Before you sign, Solara checks that it can only spend your {paying}.</span></li>}
@@ -79,7 +101,7 @@ function OrderDone({ review, target, onClose }: { review: Done; target: Asset; o
   );
 }
 
-export function ReviewSheet({ review, target, impact, onConfirm, onClose }: ReviewSheetProps) {
+export function ReviewSheet({ review, target, impact, compared, onConfirm, onClose }: ReviewSheetProps) {
   const busy = review.step === "signing" || review.step === "sending" || review.step === "filling";
   return (
     <Sheet onClose={onClose} locked={busy} labelledBy="review-title" className="review">
@@ -92,7 +114,7 @@ export function ReviewSheet({ review, target, impact, onConfirm, onClose }: Revi
           <button className="cta" type="button" onClick={onClose}>Back</button>
         </>
       ) : (
-        <OrderCheck review={review} target={target} impact={impact} onConfirm={onConfirm} onClose={onClose} />
+        <OrderCheck review={review} target={target} impact={impact} compared={compared} onConfirm={onConfirm} onClose={onClose} />
       )}
     </Sheet>
   );
