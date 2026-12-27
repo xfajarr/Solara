@@ -1,8 +1,11 @@
 import type { AssetRef } from "./stellar/types.ts";
 
+export type PriceSource = "exchange" | "issuer" | "oracle" | "reference";
+
 export type Market = {
   id: string;
   price: number | null;
+  source: PriceSource | null;
   change7d: number | null;
   volume7d: number;
   marketCap: number | null;

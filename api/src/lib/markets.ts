@@ -6,6 +6,7 @@ import type { AssetRef } from "../../../app/lib/stellar/types.ts";
 
 export { marketId };
 export type { Market };
+export type Listed = Market & { supply: number | null };
 export type DayBucket = { timestamp: string; avg: string; counter_volume: string };
 export type Supply = { accounts: { authorized: number }; balances: { authorized: string }; liquidity_pools_amount: string; contracts_amount: string; claimable_balances_amount: string };
 
@@ -24,7 +25,7 @@ function side(name: "base" | "counter", asset: AssetRef): string {
   return name + "_asset_type=" + (asset.code.length > 4 ? "credit_alphanum12" : "credit_alphanum4") + "&" + name + "_asset_code=" + asset.code + "&" + name + "_asset_issuer=" + asset.issuer;
 }
 
-export function summarize(ref: AssetRef, buckets: DayBucket[], supply: Supply | null, now: number): Market {
+export function summarize(ref: AssetRef, buckets: DayBucket[], supply: Supply | null, now: number): Listed {
   const isDollar = marketId(ref) === marketId(DOLLAR);
   const days = buckets.map((bucket) => ({ at: Number(bucket.timestamp) / 1000, price: Number(bucket.avg), volume: Number(bucket.counter_volume) })).filter((day) => day.price > 0).reverse();
   const last = days[days.length - 1];
@@ -37,6 +38,8 @@ export function summarize(ref: AssetRef, buckets: DayBucket[], supply: Supply | 
   return {
     id: marketId(ref),
     price,
+    source: price === null ? null : "exchange",
+    supply: units,
     change7d: fresh && week.length > 1 ? last.price / week[0].price - 1 : isDollar ? 0 : null,
     volume7d: week.reduce((sum, day) => sum + day.volume, 0),
     marketCap: price !== null && units !== null ? units * price : null,
@@ -53,7 +56,7 @@ async function get<T>(url: string): Promise<T> {
   return (await response.json()) as T;
 }
 
-export async function loadMarket(ref: AssetRef, now: number): Promise<Market> {
+export async function loadMarket(ref: AssetRef, now: number): Promise<Listed> {
   const trades = marketId(ref) === marketId(DOLLAR)
     ? Promise.resolve([])
     : get<{ _embedded: { records: DayBucket[] } }>(HORIZON + "/trade_aggregations?" + side("base", ref) + "&" + side("counter", DOLLAR) + "&resolution=" + DAY * 1000 + "&limit=" + WEEK_BUCKETS + "&order=desc")

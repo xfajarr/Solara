@@ -1,0 +1,2 @@
+ALTER TABLE markets ADD COLUMN supply REAL;
+ALTER TABLE markets ADD COLUMN source TEXT;
