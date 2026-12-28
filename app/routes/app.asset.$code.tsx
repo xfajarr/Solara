@@ -61,7 +61,7 @@ export default function AssetPage() {
       <dl className="stats">
         {facts.map((fact) => <div key={fact.label}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}
       </dl>
-      {market?.source && <p className="hint hint--center hint--source">{PRICE_FROM[market.source]}{market.pricedAt ? " Read at " + formatClock(new Date(market.pricedAt * 1000), locale()) + "." : ""}</p>}
+      {market?.source && <p className="hint hint--center hint--source">{PRICE_FROM[market.source]}{market.pricedAt ? ", " + formatClock(new Date(market.pricedAt * 1000), locale()) : ""}.</p>}
 
       {held > 0 && (
         <p className="panel panel--row">

@@ -164,7 +164,7 @@ export function BuyFlow({ fixed = false }: { fixed?: boolean }) {
           {quoted && selected && each && (
             <PriceBlock
               asset={selected} route={quoted.route} each={each} issuerPrice={issuerPrice} premium={premium} gain={gain}
-              at={quotes.at ? formatClock(quotes.at, locale()) : null} points={fixed ? [] : history.points} onChart={() => setMenu("chart")}
+              at={quotes.at ? formatClock(quotes.at, locale()) : null} points={history.points} brief={fixed} onChart={() => setMenu("chart")}
             />
           )}
 

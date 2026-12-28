@@ -8,7 +8,7 @@ import type { Asset, SwapRoute } from "~/lib/stellar/types";
 
 type Insight = { icon: IconName; tone: "good" | "warn" | "plain"; text: string };
 type Deal = { asset: Asset; route: SwapRoute; each: string; issuerPrice?: IssuerPrice; premium: number | null; gain: number | null };
-type PriceBlockProps = Deal & { at: string | null; points: PricePoint[]; onChart: () => void };
+type PriceBlockProps = Deal & { at: string | null; points: PricePoint[]; brief: boolean; onChart: () => void };
 
 const PREMIUM_NOTE = 0.01;
 
@@ -31,9 +31,10 @@ function insightsFor({ asset, route, issuerPrice, premium, gain }: Deal): Insigh
   return found;
 }
 
-export function PriceBlock({ at, points, onChart, ...deal }: PriceBlockProps) {
+export function PriceBlock({ at, points, brief, onChart, ...deal }: PriceBlockProps) {
   const { asset, each } = deal;
-  const insights = insightsFor(deal);
+  const insights = insightsFor(deal).filter((insight) => !brief || insight.tone !== "plain");
+  if (brief && !insights.length) return null;
   const label = "Price per " + (asset.unit ? asset.unit.name : asset.code);
   const figure = (
     <>
@@ -44,7 +45,7 @@ export function PriceBlock({ at, points, onChart, ...deal }: PriceBlockProps) {
   );
   return (
     <div className="price">
-      {points.length > 0 ? (
+      {brief ? null : points.length > 0 ? (
         <button type="button" className="price__main" aria-haspopup="dialog" aria-label={label + ": " + each + ". Open the price chart"} onClick={onChart}>
           {figure}
           <Spark points={points} />

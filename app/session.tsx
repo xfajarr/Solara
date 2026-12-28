@@ -60,7 +60,7 @@ export function SessionProvider({ config, children }: { config: AppConfig; child
     if (localStorage.getItem(MODE_KEY) === "pro") setModeState("pro");
   }, []);
 
-  const markets = useMarkets(config.api, mode === "pro" && networkId === "public");
+  const markets = useMarkets(config.api, networkId === "public");
 
   const setMode = (next: Mode) => {
     setModeState(next);

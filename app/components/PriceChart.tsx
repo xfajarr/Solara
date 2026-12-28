@@ -100,6 +100,9 @@ export function ChartPanel({ asset, source, price, hourly, issuerPrice }: ChartP
     setDragging(false);
   };
 
+  const untraded = hourly.status !== "loading" && daily.status !== "loading" && !hourly.points.length && !daily.points.length;
+  if (untraded) return <p className="chart__now"><strong>{latest ? money(latest) : "—"}</strong></p>;
+
   return (
     <>
       <p className="chart__now">
@@ -131,11 +134,8 @@ export function ChartPanel({ asset, source, price, hourly, issuerPrice }: ChartP
         </div>
       </div>
       <p className="hint hint--center">
-        <span className="chart__tip">Drag to go back in time, scroll to zoom. </span>
         {candles ? "Each candle is one " + resolution + " of trades" : "Average price of trades"} on the Stellar exchange, in {source.code}.
-        {candles ? " A long thin line is a single trade far from the usual price." : ""}
         {issuerValue ? " The dashed line is the issuer's own value, " + money(issuerValue) + "." : ""}
-        {!loading && !lastTrade ? " Nobody has traded " + asset.code + " for " + source.code + " there in the past week." : ""}
       </p>
     </>
   );
