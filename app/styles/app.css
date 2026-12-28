@@ -1781,9 +1781,47 @@ span.option:hover {
     font-size: 13px;
   }
 
-  .board__cols span:nth-child(1),
-  .board__cols span:nth-child(4) {
+  .board__cols span:first-child,
+  .board__sort--wide {
     grid-column: span 2;
+  }
+
+  .board__sort {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    justify-self: start;
+    min-height: 28px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .board__sort[aria-pressed='true'] {
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .board__arrow {
+    width: 6px;
+    height: 6px;
+    margin-top: -3px;
+    border-right: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
+    opacity: 0.35;
+    transform: rotate(45deg);
+  }
+
+  .board__sort[aria-pressed='true'] .board__arrow {
+    opacity: 1;
+  }
+
+  .board__arrow--up {
+    margin-top: 3px;
+    transform: rotate(-135deg);
   }
 
   .board .list {
@@ -2178,15 +2216,6 @@ li.option .mini {
   display: none;
   width: max-content;
   margin: 8px auto 14px;
-}
-
-.fine {
-  width: min(560px, 100%);
-  margin-inline: auto;
-  padding: 0 18px max(20px, env(safe-area-inset-bottom));
-  color: rgba(113, 106, 95, 0.85);
-  font-size: 12px;
-  text-align: center;
 }
 
 .coin--art,

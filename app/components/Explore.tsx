@@ -11,6 +11,10 @@ import { useSession } from "~/session";
 
 const ALL = "all";
 
+type SortKey = "price" | "change" | "volume";
+const SORTS: { key: SortKey; label: string; wide?: boolean }[] = [{ key: "price", label: "Price" }, { key: "change", label: "This week", wide: true }, { key: "volume", label: "Traded this week" }];
+const valueOf = (market: Market | undefined, key: SortKey) => (key === "price" ? market?.price : key === "change" ? market?.change7d : market?.volume7d) ?? null;
+
 export const assetPath = (asset: Asset) => "/app/asset/" + asset.code.toLowerCase();
 
 export function Change({ value }: { value: number | null | undefined }) {
@@ -62,15 +66,23 @@ function Row({ asset, market, kind }: Listed) {
 }
 
 export function Explore() {
-  const { catalog, markets, testnet } = useSession();
+  const { catalog, markets } = useSession();
   const [shelf, setShelf] = useState(ALL);
   const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<{ key: SortKey; down: boolean }>({ key: "volume", down: true });
   const term = query.trim().toLowerCase();
   const volumeOf = (asset: Asset) => markets?.get(marketId(asset))?.volume7d ?? -1;
   const listed = (asset: Asset): Listed => ({ asset, market: markets?.get(marketId(asset)), kind: catalog.shelves.find((option) => option.id === asset.shelf)?.title || "" });
   const busiest = [...catalog.assets].sort((a, b) => volumeOf(b) - volumeOf(a));
   const picks = catalog.shelves.map((option) => busiest.find((asset) => asset.shelf === option.id && asset.access !== "issuer")).filter((asset): asset is Asset => Boolean(asset));
-  const shown = busiest.filter((asset) => (shelf === ALL || asset.shelf === shelf) && (!term || (asset.code + " " + asset.want + " " + asset.name).toLowerCase().includes(term)));
+  const ranked = (asset: Asset) => valueOf(markets?.get(marketId(asset)), sort.key);
+  const shown = busiest
+    .filter((asset) => (shelf === ALL || asset.shelf === shelf) && (!term || (asset.code + " " + asset.want + " " + asset.name).toLowerCase().includes(term)))
+    .sort((a, b) => {
+      const [left, right] = [ranked(a), ranked(b)];
+      if (left === null || right === null) return Number(left === null) - Number(right === null);
+      return sort.down ? right - left : left - right;
+    });
 
   return (
     <>
@@ -88,12 +100,18 @@ export function Explore() {
             ))}
           </div>
         </div>
-        <p className="board__cols" aria-hidden="true"><span>Asset</span><span>Kind</span><span>Price</span><span>This week</span><span>Traded this week</span></p>
+        <p className="board__cols">
+          <span>Asset</span><span>Kind</span>
+          {SORTS.map((option) => (
+            <button key={option.key} type="button" className={option.wide ? "board__sort board__sort--wide" : "board__sort"} aria-pressed={sort.key === option.key} onClick={() => setSort({ key: option.key, down: sort.key === option.key ? !sort.down : true })}>
+              {option.label}<i className={sort.key === option.key && !sort.down ? "board__arrow board__arrow--up" : "board__arrow"} />
+            </button>
+          ))}
+        </p>
         {shown.length > 0
           ? <ul className="list">{shown.map((asset) => <Row key={asset.id} {...listed(asset)} />)}</ul>
           : <p className="hint">Nothing matches.</p>}
       </div>
-      {!testnet && <p className="hint hint--center hint--source">Busiest first, by trades against USDC on the Stellar exchange in the past week.</p>}
     </>
   );
 }

@@ -10,7 +10,7 @@ import { SourceMenu } from "~/components/SourceMenu";
 import { Stage } from "~/components/Stage";
 import { useDeposits, useEarn } from "~/hooks/useEarn";
 import { useYields } from "~/hooks/useYields";
-import { capitalized, formatClock, formatEarned, formatPercent, formatTokens, formatUsd, locale } from "~/lib/format";
+import { capitalized, formatEarned, formatPercent, formatTokens, formatUsd, locale } from "~/lib/format";
 import type { Asset } from "~/lib/stellar/types";
 import { TEST_VENUE, venueFor } from "~/lib/stellar/venues";
 import type { EarnVenue } from "~/lib/stellar/venues";
@@ -49,7 +49,6 @@ export default function Earn() {
   const held = source.code;
   const pools = testnet ? TEST_POOLS : feed.pools;
   const failed = !testnet && feed.failed;
-  const at = testnet ? null : feed.at;
   const venueOf = (pool: Pool) => (testnet ? TEST_VENUE : venueFor(pool));
 
   const paying = useMemo(() => (pools || []).filter((pool) => pool.exposure !== "multi" && paysOn(pool, held)), [pools, held]);
@@ -182,7 +181,6 @@ export default function Earn() {
             <ul className="vaults">{small.map(card)}</ul>
           </>
         )}
-        {at && !failed && <p className="hint hint--center hint--source">Estimated yearly rates from DeFiLlama at {formatClock(at, locale())}. They change daily, and money you lend or invest can lose value.</p>}
       </Stage>
       {picking && <SourceMenu title="I hold" onClose={() => setPicking(false)} />}
       {estimating && best && best.apy !== null && (

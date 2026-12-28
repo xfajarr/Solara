@@ -43,7 +43,6 @@ export default function AppLayout({ loaderData }: Route.ComponentProps) {
       </main>
       <WalletSheets />
       <NetworkSwitch className="net--foot" />
-      <footer className="fine">You buy from your own wallet. Solara never holds your money or keys. Prices are live estimates and can change. Not investment advice. Icons: Solar by 480 Design, CC BY 4.0.</footer>
     </SessionProvider>
   );
 }
