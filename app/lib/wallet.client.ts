@@ -11,6 +11,7 @@ const WALLET_CONNECT = "wallet_connect";
 const WALLET_CONNECT_WAIT = { tries: 20, everyMs: 200 };
 
 let starting: Promise<void> | null = null;
+let resuming: Promise<void> | null = null;
 let trial: Keypair | null = null;
 
 async function init(passphrase: string, walletConnectId: string | null) {
@@ -61,6 +62,14 @@ export async function connectWith(id: string, passphrase: string): Promise<strin
   return address;
 }
 
+export function resume(id: string, passphrase: string, walletConnectId: string | null): Promise<void> {
+  resuming = start(passphrase, walletConnectId).then(() => {
+    trial = null;
+    StellarWalletsKit.setWallet(id);
+  });
+  return resuming;
+}
+
 export async function walletPassphrase(): Promise<string | null> {
   if (trial) return TESTNET;
   try {
@@ -78,6 +87,7 @@ export async function sign(xdr: string, address: string, passphrase: string): Pr
     transaction.sign(trial);
     return transaction.toXdr();
   }
+  await resuming;
   await start(passphrase);
   const { signedTxXdr } = await StellarWalletsKit.signTransaction(xdr, { address, networkPassphrase: passphrase });
   return signedTxXdr;

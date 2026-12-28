@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { useMarkets } from "~/hooks/useMarkets";
-import { useWallet } from "~/hooks/useWallet";
+import { trialWasOpen, useWallet } from "~/hooks/useWallet";
 import { announceActivity, reportActivity } from "~/lib/activity";
 import type { Market } from "~/lib/markets";
 import { loadPlans, settled, storePlans } from "~/lib/plans";
@@ -108,6 +108,10 @@ export function SessionProvider({ config, children }: { config: AppConfig; child
     switchNetwork("testnet");
     return wallet.startTrial();
   };
+
+  useEffect(() => {
+    if (trialWasOpen()) startTrial();
+  }, []);
 
   const session: Session = {
     config,

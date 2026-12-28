@@ -12,6 +12,26 @@ export type WalletSheet =
 type PickerPatch = Partial<Omit<Extract<WalletSheet, { kind: "picker" }>, "kind">>;
 
 const WARM_UP_MS = 1500;
+const SESSION_KEY = "solara.wallet";
+const ADDRESS = /^G[A-Z2-7]{55}$/;
+
+type Saved = { id: string; address: string };
+
+function savedWallet(): Saved | null {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SESSION_KEY) || "null") as Partial<Saved> | null;
+    return saved && typeof saved.id === "string" && typeof saved.address === "string" && ADDRESS.test(saved.address) ? { id: saved.id, address: saved.address } : null;
+  } catch {
+    return null;
+  }
+}
+
+export const trialWasOpen = () => sessionStorage.getItem(SESSION_KEY) === "trial";
+
+function forget() {
+  localStorage.removeItem(SESSION_KEY);
+  sessionStorage.removeItem(SESSION_KEY);
+}
 
 const loadWallet = () => import("~/lib/wallet.client");
 const loadBuy = () => import("~/lib/stellar/buy");
@@ -25,6 +45,15 @@ export function useWallet(network: Network, walletConnectId: string | null) {
   const [sheet, setSheet] = useState<WalletSheet | null>(null);
 
   useEffect(() => {
+    const saved = savedWallet();
+    if (saved) {
+      setAddress(saved.address);
+      loadWallet().then((wallet) => wallet.resume(saved.id, network.passphrase, walletConnectId)).catch(() => {
+        forget();
+        setAddress(null);
+      });
+      return;
+    }
     const warmUp = setTimeout(() => { loadWallet().catch(() => undefined); }, WARM_UP_MS);
     return () => clearTimeout(warmUp);
   }, []);
@@ -67,7 +96,10 @@ export function useWallet(network: Network, walletConnectId: string | null) {
     else updatePicker({ busy: option.id, error: "" });
     try {
       const wallet = await loadWallet();
-      setAddress(await wallet.connectWith(option.id, network.passphrase));
+      const connected = await wallet.connectWith(option.id, network.passphrase);
+      forget();
+      localStorage.setItem(SESSION_KEY, JSON.stringify({ id: option.id, address: connected }));
+      setAddress(connected);
       setTrial(false);
       setSheet(null);
     } catch (error) {
@@ -81,6 +113,7 @@ export function useWallet(network: Network, walletConnectId: string | null) {
   const disconnect = async () => {
     const wallet = await loadWallet();
     await wallet.disconnect();
+    forget();
     setAddress(null);
     setTrial(false);
   };
@@ -92,6 +125,8 @@ export function useWallet(network: Network, walletConnectId: string | null) {
       const [wallet, buy] = await Promise.all([loadWallet(), loadBuy()]);
       const trialAddress = wallet.startTrial();
       if (!(await buy.loadAccount(NETWORKS.testnet, trialAddress)) && (await buy.fundTestAccount(NETWORKS.testnet, trialAddress)) !== "funded") throw new Error("faucet");
+      forget();
+      sessionStorage.setItem(SESSION_KEY, "trial");
       setTrial(true);
       setAddress(trialAddress);
       reload();
