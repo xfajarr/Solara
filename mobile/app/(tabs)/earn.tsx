@@ -7,11 +7,11 @@ import { useSession } from "@/session";
 import { fluid } from "@/theme";
 
 export default function Earn() {
-  const { testnet } = useSession();
+  const { testnet, catalog, held, pickHeld } = useSession();
   const { width } = useWindowDimensions();
   return (
     <TabScreen>
-      <View style={styles.ask}><AmountLine word="I hold" sheetTitle="I hold" size={fluid(width, 0.076, 26, 40)} /></View>
+      <View style={styles.ask}><AmountLine word="I hold" sheetTitle="I hold" size={fluid(width, 0.076, 26, 40)} source={held} sources={catalog.sources} onPick={pickHeld} /></View>
       {testnet ? <PracticePool /> : <BestRate />}
     </TabScreen>
   );

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { capitalized, formatEarned, formatPercent, locale } from "~/lib/format";
 import type { Source } from "~/lib/stellar/types";
+import type { EarnVenue } from "~/lib/stellar/venues";
 import { Coin } from "@/components/Coin";
 import { Cta } from "@/components/Cta";
 import { PlaceCoin } from "@/components/PlaceCoin";
@@ -10,16 +11,15 @@ import { Spark } from "@/components/Spark";
 import { Txt } from "@/components/Txt";
 import type { Way } from "@/lib/pools";
 import { assetPath } from "@/lib/paths";
-import { useSession } from "@/session";
 import { color, radius, shadow } from "@/theme";
 
 const TREND_HEIGHT = 52;
 
-export function WayCard({ way, source, amount }: { way: Way; source: Source; amount: string | null }) {
-  const { wallet } = useSession();
+type WayCardProps = { way: Way; source: Source; amount: string | null; onDeposit: ((venue: EarnVenue) => void) | null };
+
+export function WayCard({ way, source, amount, onDeposit }: WayCardProps) {
   const [width, setWidth] = useState(0);
   const { asset, venue } = way;
-  const busy = wallet.starting === "busy";
 
   return (
     <View style={styles.card} onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
@@ -31,9 +31,8 @@ export function WayCard({ way, source, amount }: { way: Way; source: Source; amo
       {amount && <Txt size={13} tone={color.muted}>You'd earn <Txt size={13} weight="semibold" tone={color.good}>{formatEarned(Number(amount) * way.rate / 100, source, locale())}</Txt></Txt>}
       <View style={styles.trend}><Spark values={way.spark} width={width} height={TREND_HEIGHT} falling={false} filled /></View>
       <View style={styles.go}>
-        {asset
-          ? <Cta small label="Buy" onPress={() => router.push(assetPath(asset))} />
-          : <Cta small busy={busy} label={busy ? "Starting…" : "Try play money"} onPress={wallet.start} />}
+        {asset && <Cta small label="Buy" onPress={() => router.push(assetPath(asset))} />}
+        {venue && onDeposit && <Cta small label="Deposit" disabled={!amount} onPress={() => onDeposit(venue)} />}
       </View>
     </View>
   );
