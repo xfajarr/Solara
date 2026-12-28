@@ -331,6 +331,35 @@ select {
   border-radius: 22px;
 }
 
+.banner--plan {
+  color: var(--ink);
+}
+
+.banner__acts {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.repeat__asset {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.repeat__asset .coin {
+  width: 1.15em;
+  height: 1.15em;
+  box-shadow: none;
+}
+
+a.link {
+  display: grid;
+  place-items: center;
+  color: var(--ink);
+}
+
 .faucet {
   display: inline-flex;
   align-items: center;

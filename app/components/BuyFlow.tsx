@@ -6,6 +6,7 @@ import { Facts } from "~/components/Facts";
 import { Icon } from "~/components/Icon";
 import { PriceBlock } from "~/components/PriceBlock";
 import { PriceChart } from "~/components/PriceChart";
+import { RepeatSheet } from "~/components/RepeatSheet";
 import { ReviewSheet } from "~/components/ReviewSheet";
 import type { Compared } from "~/components/ReviewSheet";
 import { SourceMenu } from "~/components/SourceMenu";
@@ -16,6 +17,7 @@ import { usePriceHistory } from "~/hooks/usePriceHistory";
 import { REFERENCE_AMOUNT, useQuotes } from "~/hooks/useQuotes";
 import type { Quotes } from "~/hooks/useQuotes";
 import { formatClock, formatMoney, formatPercent, formatPrice, formatTokens, inWords, locale } from "~/lib/format";
+import { isDue } from "~/lib/plans";
 import { priceImpact } from "~/lib/stellar/amounts";
 import { bestRoute } from "~/lib/stellar/quotes";
 import type { StockAccess } from "~/lib/settings.server";
@@ -73,9 +75,9 @@ function BuyActions({ target, plan, onBuy }: { target: Asset; plan: Plan | null;
 }
 
 export function BuyFlow({ fixed = false }: { fixed?: boolean }) {
-  const { config, network, testnet, catalog, selected, source, amount, amountTyped, wallet, announceActivity, logActivity } = useSession();
+  const { config, network, testnet, catalog, selected, source, amount, amountTyped, wallet, plans, settlePlan, announceActivity, logActivity } = useSession();
   const [refreshKey, refresh] = useReducer((key: number) => key + 1, 0);
-  const [menu, setMenu] = useState<"want" | "source" | "chart" | null>(null);
+  const [menu, setMenu] = useState<"want" | "source" | "chart" | "repeat" | null>(null);
 
   const quotes = useQuotes({ horizon: network.horizon, amount, source, assets: catalog.assets, typed: amountTyped, refreshKey });
   const issuerPrices = useIssuerPrices(selected?.shelf === "bonds");
@@ -109,7 +111,16 @@ export function BuyFlow({ fixed = false }: { fixed?: boolean }) {
   const offer = swappable && Boolean(amount) && quotes.status !== "error" && !noSellers;
 
   const plan = usePlan({ account: wallet.account, source, target: selected, amount, route: swappable ? route : null });
-  const order = useOrder({ network, address: wallet.address, source, target: selected, amount, onSent: announceActivity, onDone: (hash) => { logActivity(hash); wallet.reload(); refresh(); } });
+  const repeating = selected ? plans.find((saved) => saved.asset === selected.id) : undefined;
+  const order = useOrder({
+    network, address: wallet.address, source, target: selected, amount, onSent: announceActivity,
+    onDone: (hash) => {
+      logActivity(hash);
+      if (repeating && isDue(repeating, Date.now())) settlePlan(repeating.id);
+      wallet.reload();
+      refresh();
+    }
+  });
 
   const answer = describe(selected, source, amount, { quotes, hasRoute: Boolean(route), searching, stocks: config.stocks });
   const quoted = answer.show === "amount" && selected && route && price ? { route, price, text: formatTokens(route.out, source.dollar ? price : null, locale()) } : null;
@@ -179,6 +190,7 @@ export function BuyFlow({ fixed = false }: { fixed?: boolean }) {
           {answer.handoff && <a className="cta" href={answer.handoff.url} target="_blank" rel="noopener">{answer.handoff.label}<Icon name="out" size={18} /></a>}
 
           {offer && selected && <BuyActions target={selected} plan={plan} onBuy={() => plan && route && order.open(route, plan)} />}
+          {offer && selected && wallet.address && <button className="link" type="button" onClick={() => setMenu("repeat")}>{repeating ? "Repeats every " + repeating.every + ". Change" : "Repeat this buy"}</button>}
           {wallet.note && <p className="note" role="status">{wallet.note}</p>}
           {!wallet.address && !testnet && <button className="link" type="button" onClick={wallet.startTrial}>Try it on testnet with play money</button>}
 
@@ -194,6 +206,7 @@ export function BuyFlow({ fixed = false }: { fixed?: boolean }) {
       {menu === "want" && <AssetMenu quotes={quotes} onClose={() => setMenu(null)} />}
       {menu === "source" && <SourceMenu title="Pay with" onClose={() => setMenu(null)} />}
       {menu === "chart" && selected && <PriceChart asset={selected} source={source} price={quoted ? quoted.price : null} hourly={history} issuerPrice={issuerPrice} onClose={() => setMenu(null)} />}
+      {menu === "repeat" && selected && <RepeatSheet asset={selected} onClose={() => setMenu(null)} />}
       {order.review && selected && <ReviewSheet review={order.review} target={selected} impact={impact} compared={compared} onConfirm={order.confirm} onClose={order.close} />}
     </>
   );
