@@ -74,27 +74,28 @@ export default function Earn() {
   const inside = (pool: Pool) => formatUsd(pool.tvlUsd, locale()) + " inside";
   const earned = (pool: Pool) => (amount && pool.apy !== null ? formatEarned(Number(amount) * pool.apy / 100, source, locale()) : rate(pool));
 
-  const row = (pool: Pool) => {
+  const card = (pool: Pool) => {
     const asset = buyable(pool);
     const venue = asset ? null : venueOf(pool);
     const inner = (
       <>
-        {asset ? <Coin asset={asset} /> : <PlaceCoin place={placeOf(pool)} source={source} />}
-        <span className="option__names">
-          <strong>{asset ? capitalized(asset.want) : held + " on " + placeOf(pool)}</strong>
-          <small>{[inside(pool), asset ? pool.symbol + " by " + placeOf(pool) : pool.poolMeta].filter(Boolean).join(", ")}</small>
+        <span className="orb">{asset ? <Coin asset={asset} /> : <PlaceCoin place={placeOf(pool)} source={source} />}</span>
+        <strong className="vault__name">{asset ? capitalized(asset.want) : held + " on " + placeOf(pool)}</strong>
+        <small className="vault__sub">{asset ? pool.symbol + " by " + placeOf(pool) : pool.poolMeta || inside(pool)}</small>
+        <span className="vault__box">
+          <span><small>{venue?.kind === "vault" ? "Target a year" : "Rate a year"}</small><b>{rate(pool)}</b></span>
+          {amount && pool.apy !== null && <span><small>You'd earn</small><b>{earned(pool)}</b></span>}
         </span>
-        <span className="option__value option__value--stack"><strong>{earned(pool)}</strong><small>{rate(pool)} {venue?.kind === "vault" ? "target" : "a year"}</small></span>
-        {asset ? <span className="tag">Buy</span> : venue ? <span className="tag">Deposit</span> : <Icon name="out" size={18} />}
+        <span className="vault__go">{asset ? "Buy" : venue ? "Start earning" : "See pool"}</span>
       </>
     );
     return (
       <li key={pool.pool}>
         {asset
-          ? <Link className="option" to={buyLink(asset)}>{inner}</Link>
+          ? <Link className="vault" to={buyLink(asset)}>{inner}</Link>
           : venue
-            ? <button type="button" className="option" onClick={() => deposit(pool, venue)}>{inner}</button>
-            : <a className="option" href={poolPage(pool)} target="_blank" rel="noopener">{inner}</a>}
+            ? <button type="button" className="vault" onClick={() => deposit(pool, venue)}>{inner}</button>
+            : <a className="vault" href={poolPage(pool)} target="_blank" rel="noopener">{inner}</a>}
       </li>
     );
   };
@@ -118,7 +119,7 @@ export default function Earn() {
 
         <div className="answer">
           <div className="answer__head">
-            <span className="answer__coin">{bestAsset ? <Coin asset={bestAsset} /> : best ? <PlaceCoin place={placeOf(best)} source={source} /> : <SourceCoin source={source} />}</span>
+            <span className="answer__coin orb">{bestAsset ? <Coin asset={bestAsset} /> : best ? <PlaceCoin place={placeOf(best)} source={source} /> : <SourceCoin source={source} />}</span>
             <div className="answer__main">
               <p className="answer__label">{headline(failed, Boolean(pools), best, amount, testnet)}</p>
               {failed
@@ -132,7 +133,7 @@ export default function Earn() {
           {best && !failed && (
             <>
               <div className="answer__foot">
-                <span className="trust"><Icon name="verified" size={18} /><span>{testnet ? "A practice pool on Stellar testnet. Deposit, then withdraw, with play money." : rate(best) + " a year " + (bestAsset ? "as " + bestAsset.want : bestVenue?.kind === "vault" ? "is the target of the " + placeOf(best) + " vault" : "in the " + placeOf(best) + " pool") + ". " + inside(best) + (best.apyMean30d ? ", " + formatPercent(best.apyMean30d, locale()) + " on average over 30 days" : "") + "."}</span></span>
+                <span className="trust"><Icon name="verified" size={18} /><span>{testnet ? "A practice pool on Stellar testnet. Deposit, then withdraw, with play money." : rate(best) + " a year " + (bestAsset ? "as " + bestAsset.want : bestVenue?.kind === "vault" ? "is the target of the " + placeOf(best) + " vault" : "in the " + placeOf(best) + " pool") + ", " + inside(best) + "."}</span></span>
               </div>
               {(best.apyReward ?? 0) > 0 && <p className="note">Part of this rate is paid in reward tokens, not in {held}.</p>}
               {bestAsset
@@ -166,19 +167,19 @@ export default function Earn() {
         {others.length > 0 && (
           <>
             <h2 className="subhead">Other ways to earn on {held}</h2>
-            <ul className="list">{others.map(row)}</ul>
+            <ul className="vaults">{others.map(card)}</ul>
           </>
         )}
         {small.length > 0 && best && (
           <details className="more more--pools">
             <summary>Smaller pools ({small.length})</summary>
-            <ul className="list">{small.map(row)}</ul>
+            <ul className="vaults">{small.map(card)}</ul>
           </details>
         )}
         {small.length > 0 && !best && (
           <>
             <h2 className="subhead">Smaller pools, each under $1M</h2>
-            <ul className="list">{small.map(row)}</ul>
+            <ul className="vaults">{small.map(card)}</ul>
           </>
         )}
         {at && !failed && <p className="hint hint--center hint--source">Estimated yearly rates from DeFiLlama at {formatClock(at, locale())}. They change daily, and money you lend or invest can lose value.</p>}

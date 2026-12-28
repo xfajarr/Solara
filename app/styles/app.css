@@ -1412,8 +1412,113 @@ span.option:hover {
   pointer-events: none;
 }
 
-.orb .coin {
-  box-shadow: 0 2px 2px rgba(60, 40, 10, 0.16), 0 16px 24px rgba(60, 40, 10, 0.24);
+.orb:has(.coin--art)::after {
+  display: none;
+}
+
+.orb > .coin:not(.coin--art),
+.orb > .coin-pair > .coin:first-child:not(.coin--art) {
+  box-shadow: 0 2px 2px rgba(60, 40, 10, 0.16), 0 14px 22px rgba(60, 40, 10, 0.22);
+}
+
+.orb .coin-pair .coin + .coin {
+  z-index: 1;
+}
+
+.vaults {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(158px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vault {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 100%;
+  height: 100%;
+  padding: 18px 12px 12px;
+  border: 0;
+  border-radius: 26px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+  font: inherit;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 200ms var(--ease);
+}
+
+.vault:hover {
+  transform: translateY(-3px);
+}
+
+.vault .orb {
+  margin-bottom: 12px;
+}
+
+.vault__name {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.vault__sub {
+  max-width: 100%;
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vault__box {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  margin: 12px 0 10px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: var(--tint);
+  font-size: 13px;
+}
+
+.vault__box span {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.vault__box small {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.vault__box b {
+  font-weight: 600;
+}
+
+.vault__go {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 40px;
+  margin-top: auto;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.more--pools .vaults {
+  margin-top: 10px;
 }
 
 .picks {
