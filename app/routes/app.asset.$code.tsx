@@ -47,7 +47,7 @@ export default function AssetPage() {
       <FaucetBanner />
       {back}
       <header className="asset">
-        <Coin asset={asset} />
+        <span className="orb"><Coin asset={asset} /></span>
         <div>
           <h1 className="title" id="asset-title">{capitalized(asset.want)}</h1>
           <p className="asset__name">{asset.name}, {asset.code}</p>

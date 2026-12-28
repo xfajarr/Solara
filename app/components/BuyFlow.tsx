@@ -137,7 +137,7 @@ export function BuyFlow({ fixed = false }: { fixed?: boolean }) {
         <div className="answer">
           <div className="answer__head">
             {selected && (
-              <span className="answer__coin">
+              <span className={noSellers ? "answer__coin" : "answer__coin orb"}>
                 {noSellers ? <img className="coin coin--art" src="/assets/img/no-route.webp" alt="" width={128} height={128} /> : <Coin asset={selected} />}
               </span>
             )}
