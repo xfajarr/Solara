@@ -54,11 +54,10 @@ Also inside: **Earn** (compare yearly rates and deposit into Blend, BLNT and Gam
 
 ```mermaid
 flowchart LR
-  A["I want US bonds<br>with 100 USDC"] --> B["Two quotes:<br>Stellar exchange, XOXNO router"]
-  B --> C["Better price kept,<br>checked against the issuer value"]
-  C --> D["Review:<br>pay, get, least you accept"]
-  D --> E["Sign in your wallet"]
-  E --> F["Receipt on Stellar Expert,<br>asset in Holdings"]
+  A["I want US bonds<br>with 100 USDC"] --> B["Best of two quotes,<br>checked with the issuer"]
+  B --> C["Review: pay, get,<br>least you accept"]
+  C --> D["Sign in<br>your wallet"]
+  D --> E["Receipt,<br>asset in Holdings"]
 ```
 
 If you do not hold the asset yet, the trustline is added in the same transaction. If the price moves below the least you accept, the order cancels itself.
