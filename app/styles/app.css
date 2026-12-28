@@ -995,6 +995,14 @@ button.price__main:hover {
   }
 }
 
+.trend.chart__week {
+  width: 100%;
+}
+
+.trend.chart__week .spark {
+  height: 180px;
+}
+
 .chart__controls {
   display: flex;
   flex-wrap: wrap;
@@ -1349,6 +1357,10 @@ button.price__main:hover {
 
   .desk .panel .chart__plot {
     height: 440px;
+  }
+
+  .desk .trend.chart__week .spark {
+    height: 380px;
   }
 
   .desk__main > .subhead:first-child {

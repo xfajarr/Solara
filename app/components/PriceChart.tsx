@@ -1,6 +1,7 @@
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import type { PointerEvent } from "react";
 import { Sheet, SheetHead } from "~/components/Sheet";
+import { Spark } from "~/components/Spark";
 import { RESOLUTION_MS, usePriceHistory } from "~/hooks/usePriceHistory";
 import type { PriceHistory, Resolution } from "~/hooks/usePriceHistory";
 import type { IssuerPrice } from "~/lib/bonds.server";
@@ -11,7 +12,8 @@ import type { Asset, Source } from "~/lib/stellar/types";
 import { useSession } from "~/session";
 
 type Range = { label: string; secs: number; words: string };
-type ChartPanelProps = { asset: Asset; source: Source; price: number | null; hourly: PriceHistory; issuerPrice?: IssuerPrice };
+type Week = { spark: number[]; change: number | null };
+type ChartPanelProps = { asset: Asset; source: Source; price: number | null; hourly: PriceHistory; issuerPrice?: IssuerPrice; week?: Week };
 type PriceChartProps = ChartPanelProps & { onClose: () => void };
 
 const DAY = 86400;
@@ -31,7 +33,7 @@ const labelScale = (price: number) => 10 ** Math.max(0, 3 - Math.floor(Math.log1
 
 const Liveline = lazy(() => import("liveline").then((module) => ({ default: module.Liveline })));
 
-export function ChartPanel({ asset, source, price, hourly, issuerPrice }: ChartPanelProps) {
+export function ChartPanel({ asset, source, price, hourly, issuerPrice, week }: ChartPanelProps) {
   const { network } = useSession();
   const [view, setView] = useState<ChartView>({ window: RANGES[1].secs, pan: 0 });
   const [candles, setCandles] = useState(false);
@@ -101,7 +103,18 @@ export function ChartPanel({ asset, source, price, hourly, issuerPrice }: ChartP
   };
 
   const untraded = hourly.status !== "loading" && daily.status !== "loading" && !hourly.points.length && !daily.points.length;
-  if (untraded) return <p className="chart__now"><strong>{latest ? money(latest) : "—"}</strong></p>;
+  if (untraded) {
+    const moved = week ? week.change : null;
+    return (
+      <>
+        <p className="chart__now">
+          <strong>{latest ? money(latest) : "—"}</strong>
+          {moved !== null && <span className={moved < 0 ? "chart__change chart__change--down" : "chart__change"}>{(moved > 0 ? "+" : "") + formatPercent(moved * 100, locale())} in the past week</span>}
+        </p>
+        {week && week.spark.length > 1 && <span className={moved !== null && moved < 0 ? "trend trend--down chart__week" : "trend chart__week"}><Spark points={week.spark.map((value, time) => ({ time, value }))} /></span>}
+      </>
+    );
+  }
 
   return (
     <>

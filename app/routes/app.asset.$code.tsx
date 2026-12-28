@@ -57,7 +57,7 @@ export default function AssetPage() {
             </div>
           </header>
           <section className="panel" aria-label="Price">
-            <ChartPanel asset={asset} source={source} price={source.dollar && market ? market.price : null} hourly={history} issuerPrice={issuerPrices ? issuerPrices[asset.code] : undefined} />
+            <ChartPanel asset={asset} source={source} price={source.dollar && market ? market.price : null} hourly={history} issuerPrice={issuerPrices ? issuerPrices[asset.code] : undefined} week={market ? { spark: market.spark, change: market.change7d } : undefined} />
           </section>
           <dl className="stats">
             {facts.map((fact) => <div key={fact.label}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}
