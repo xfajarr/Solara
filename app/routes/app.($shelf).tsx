@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { BuyFlow } from "~/components/BuyFlow";
 import { Explore } from "~/components/Explore";
 import { FaucetBanner } from "~/components/FaucetBanner";
+import { PlanBanner } from "~/components/PlanBanner";
 import { Stage } from "~/components/Stage";
 import { useSession } from "~/session";
 
@@ -20,6 +21,7 @@ export default function Buy() {
   return (
     <Stage labelledBy="buy-title" wide={mode === "pro"}>
       <FaucetBanner />
+      <PlanBanner />
       {mode === "pro" ? <Explore /> : (
         <>
           <h1 className="sr-only" id="buy-title">Buy real-world assets on Stellar</h1>
