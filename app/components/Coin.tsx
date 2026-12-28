@@ -10,8 +10,7 @@ const initials = (code: string) => code.replace(/^y/, "").slice(0, 2).toUpperCas
 export function Coin({ asset }: { asset: Asset }) {
   const [broken, setBroken] = useState(false);
   if (broken) return <span className={"coin coin--" + asset.shelf} aria-hidden="true">{initials(asset.code)}</span>;
-  const look = (asset.logo ? " coin--logo" : "") + (asset.logoOnDark ? " coin--logo-dark" : "") + (asset.art ? " coin--art" : "");
-  return <img className={"coin" + look} src={"/" + asset.icon} alt="" width={96} height={96} onError={() => setBroken(true)} />;
+  return <img className={asset.art ? "coin coin--art" : "coin"} src={"/" + asset.icon} alt="" width={96} height={96} onError={() => setBroken(true)} />;
 }
 
 export function SourceCoin({ source }: { source: Source }) {

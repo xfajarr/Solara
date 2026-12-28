@@ -1500,6 +1500,10 @@ span.option:hover {
   display: none;
 }
 
+.orb .coin--art {
+  filter: drop-shadow(0 10px 12px rgba(60, 40, 10, 0.26));
+}
+
 .orb > .coin:not(.coin--art),
 .orb > .coin-pair > .coin:first-child:not(.coin--art) {
   box-shadow: 0 2px 2px rgba(60, 40, 10, 0.16), 0 14px 22px rgba(60, 40, 10, 0.22);

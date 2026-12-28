@@ -17,8 +17,6 @@ const ETHERFUSE = "GCRYUGD5NVARGXT56XEZI5CIFCQETYHAPQQTHO2O3IQZTHDH4LATMYWC";
 export const SODAX_ISSUER = "GDYUTHY75A7WUZJQDPOP66FB32BOYGZRXHWTWO4Q6LQTANT5X3V5HNFA";
 const ZEAM = "zeam.money";
 const EURC_ISSUER = "GDHU6WRG4IEQXM5NZ4BMPKOXHW76MZM4Y2IEMFDVXBSDP6SJY4ITNPP2";
-const KIT_ICONS: Record<string, string> = { USTRY: "ustry.webp", EURC: "eurc.webp" };
-const LOGO_ON_DARK = new Set(["QQQ", "AMZN"]);
 
 export const USDC: Source = { id: "USDC", code: "USDC", issuer: "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN", label: "USDC", dollar: true, icon: "assets/tokens/usdc.webp", art: true };
 
@@ -99,10 +97,8 @@ export const ASSETS: Asset[] = LISTINGS.map((listing) => ({
   access: "quote",
   ...listing,
   id: listing.code + ":" + listing.issuer,
-  icon: "assets/tokens/" + (KIT_ICONS[listing.code] || listing.code.toLowerCase() + ".png"),
-  art: listing.code in KIT_ICONS,
-  logo: listing.shelf === "stocks" || listing.code === "BENJI",
-  logoOnDark: LOGO_ON_DARK.has(listing.code)
+  icon: "assets/tokens/" + listing.code.toLowerCase() + ".webp",
+  art: true
 }));
 
 export const QUICK_PICKS = ["USTRY", "CETES", "USDY", "XAUZ", "EURC", "GBPZ"];
