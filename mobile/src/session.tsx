@@ -6,15 +6,21 @@ import type { Market } from "~/lib/markets";
 import { parseAmount } from "~/lib/stellar/amounts";
 import { catalogFor } from "~/lib/stellar/catalog";
 import { NETWORKS } from "~/lib/stellar/networks";
-import type { Asset, Catalog, Network, NetworkId, Source } from "~/lib/stellar/types";
+import type { Account, Asset, Catalog, Network, NetworkId, Source } from "~/lib/stellar/types";
 import { API_ORIGIN } from "@/config";
+import { useDeviceWallet } from "@/hooks/useDeviceWallet";
+import type { DeviceWallet } from "@/hooks/useDeviceWallet";
 import { usePlayWallet } from "@/hooks/usePlayWallet";
 import type { PlayWallet } from "@/hooks/usePlayWallet";
 import { useRemote } from "@/hooks/useRemote";
 import type { Remote } from "@/hooks/useRemote";
-import { reopenPlayWallet } from "@/lib/playWallet";
+import { signWithDeviceWallet } from "@/lib/deviceWallet";
+import { reopenPlayWallet, signWithPlayWallet } from "@/lib/playWallet";
+import type { Intent } from "@/lib/signingRule";
 
 export type Mode = "lite" | "pro";
+
+export type Wallet = { address: string | null; account: Remote<Account | null>; sign: (xdr: string, intent: Intent) => Promise<string> };
 
 type Launch = { mode: Mode; address: string | null };
 
@@ -30,11 +36,15 @@ type Session = {
   select: (id: string) => void;
   source: Source;
   pickSource: (id: string) => void;
+  held: Source;
+  pickHeld: (id: string) => void;
   amountText: string;
   amount: string | null;
   amountTyped: boolean;
   setAmountText: (text: string, typed?: boolean) => void;
-  wallet: PlayWallet;
+  play: PlayWallet;
+  device: DeviceWallet;
+  wallet: Wallet;
 };
 
 const MODE_KEY = "solara.mode";
@@ -69,9 +79,11 @@ function LaunchedSession({ launch, children }: { launch: Launch; children: React
   const [networkId, setNetworkId] = useState(firstNetwork);
   const [selectedId, select] = useState("");
   const [sourceId, pickSource] = useState("");
+  const [heldId, pickHeld] = useState("");
   const [amountInput, setAmountInput] = useState({ text: START_AMOUNT[firstNetwork], typed: false });
   const markets = useRemote("markets", (signal) => loadMarkets(API_ORIGIN, signal));
-  const wallet = usePlayWallet(launch.address);
+  const play = usePlayWallet(launch.address);
+  const device = useDeviceWallet();
   const catalog = useMemo(() => catalogFor(networkId), [networkId]);
 
   const setMode = (next: Mode) => {
@@ -81,17 +93,23 @@ function LaunchedSession({ launch, children }: { launch: Launch; children: React
 
   const switchNetwork = (next: NetworkId) => {
     if (next === networkId) return;
-    if (next === "public") wallet.close();
+    if (next === "public") play.close();
     setNetworkId(next);
     select("");
     pickSource("");
+    pickHeld("");
     setAmountInput({ text: START_AMOUNT[next], typed: false });
   };
 
   const start = () => {
     switchNetwork("testnet");
-    return wallet.start();
+    return play.start();
   };
+
+  const { passphrase } = NETWORKS[networkId];
+  const wallet: Wallet = networkId === "testnet"
+    ? { address: play.address, account: play.account, sign: async (xdr) => signWithPlayWallet(xdr, play.address ?? "", passphrase) }
+    : { address: device.status === "ready" ? device.address : null, account: device.account, sign: (xdr, intent) => signWithDeviceWallet(xdr, passphrase, intent) };
 
   const session: Session = {
     mode,
@@ -105,11 +123,15 @@ function LaunchedSession({ launch, children }: { launch: Launch; children: React
     select,
     source: catalog.sources.find((source) => source.id === sourceId) ?? catalog.sources[0],
     pickSource,
+    held: catalog.sources.find((source) => source.id === heldId) ?? catalog.sources[0],
+    pickHeld,
     amountText: amountInput.text,
     amount: parseAmount(amountInput.text),
     amountTyped: amountInput.typed,
     setAmountText: (text, typed = false) => setAmountInput({ text, typed }),
-    wallet: { ...wallet, start }
+    play: { ...play, start },
+    device,
+    wallet
   };
 
   return <SessionContext.Provider value={session}>{children}</SessionContext.Provider>;

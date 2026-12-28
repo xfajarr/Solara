@@ -1,26 +1,29 @@
 import { classicOrder } from "~/lib/orders/classic";
 import { explain, loadAccount } from "~/lib/stellar/buy";
 import type { Asset, Network, Plan, Source, SwapRoute } from "~/lib/stellar/types";
+import { toStroops } from "~/lib/stellar/amounts";
+import type { Wallet } from "@/session";
 import { useTransaction } from "@/hooks/useTransaction";
 import type { Transaction } from "@/hooks/useTransaction";
 
-export type OrderJob = { source: Source; target: Asset; amount: string; quote: SwapRoute; plan: Plan };
+export type OrderJob = { source: Source; target: Asset; amount: string; quote: SwapRoute; impact: number | null; plan: Plan };
 
-type Request = { network: Network; address: string | null; onDone: () => void };
+type Request = { network: Network; wallet: Wallet; onDone: () => void };
 
 const ACCOUNT_MS = 15000;
 const PRICE_MOVED = "The price just changed. Check the new amount.";
 
-export function useOrder({ network, address, onDone }: Request): Transaction<OrderJob> {
+export function useOrder({ network, wallet, onDone }: Request): Transaction<OrderJob> {
   return useTransaction<OrderJob>({
     network,
-    address,
+    wallet,
     onDone,
     perform: async (job, owner, sign) => {
       const account = await loadAccount(network, owner, AbortSignal.timeout(ACCOUNT_MS));
       if (!account) return { step: "error", message: "This wallet has no funds yet." };
       const { source, target, amount, plan } = job;
-      const attempt = await classicOrder({ network, address: owner, source, target, amount, account }, plan, sign, () => undefined);
+      const buySign = (xdr: string) => sign(xdr, { flow: "buy", source, target, amount, destMin: plan.destMin, maxFee: toStroops(plan.maxFee) });
+      const attempt = await classicOrder({ network, address: owner, source, target, amount, account }, plan, buySign, () => undefined);
       if (!attempt.ok) {
         if ("message" in attempt) return { step: "error", message: attempt.message };
         return { step: "review", job: { ...job, quote: attempt.quote, plan: attempt.plan }, notice: PRICE_MOVED };
