@@ -5,6 +5,8 @@ import { BuyActions } from "@/components/BuyActions";
 import { Bone } from "@/components/Bone";
 import { Coin } from "@/components/Coin";
 import { Icon } from "@/components/Icon";
+import { ImpactLine } from "@/components/ImpactLine";
+import { StockPrice } from "@/components/StockPrice";
 import { SmallButton } from "@/components/SmallButton";
 import { Txt } from "@/components/Txt";
 import { useQuote } from "@/hooks/useQuote";
@@ -21,7 +23,6 @@ function describe(asset: Asset, source: Source, amount: string | null, status: Q
   if (asset.access === "issuer") return { label: "Sold by the issuer only", words: asset.code };
   if (!amount) return { label: GET, words: "—", problem: "Type an amount above zero." };
   if (status === "error") return { label: GET, words: "—", problem: "Couldn't get a price." };
-  if (asset.access === "venue") return { label: "Not available right now", words: asset.code + " stock token" };
   return { label: "Not available at this amount", words: "No sellers right now" };
 }
 
@@ -38,6 +39,10 @@ function Received({ asset, source, amount, route }: { asset: Asset; source: Sour
 }
 
 export function Answer({ asset }: { asset: Asset }) {
+  return asset.access === "venue" ? <StockPrice asset={asset} /> : <QuoteCard asset={asset} />;
+}
+
+function QuoteCard({ asset }: { asset: Asset }) {
   const { network, testnet, source, amount, amountTyped } = useSession();
   const { width } = useWindowDimensions();
   const quote = useQuote({ network, source, target: asset, amount, typed: amountTyped });
@@ -73,7 +78,8 @@ export function Answer({ asset }: { asset: Asset }) {
           ? <SmallButton label="Try again" strong onPress={quote.reload} />
           : quote.status !== "idle" && <SmallButton label="Refresh" onPress={quote.reload} />}
       </View>
-      <BuyActions asset={asset} route={quote.route} onBought={quote.reload} />
+      <ImpactLine impact={quote.impact} />
+      <BuyActions asset={asset} quote={quote} />
     </View>
   );
 }

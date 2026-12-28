@@ -36,7 +36,7 @@ export function PickCard({ asset, market, shelf }: { asset: Asset; market: Marke
           <Change value={market?.change7d} />
           {market?.change7d != null && <Txt size={13} tone={color.muted}>this week</Txt>}
         </View>
-        <View style={styles.go}><Txt size={14} weight="semibold" tone={color.surface}>Buy</Txt></View>
+        <View style={styles.go}><Txt size={14} weight="semibold" tone={color.surface}>{asset.access === "venue" ? "See price" : "Buy"}</Txt></View>
       </View>
     </Pressable>
   );

@@ -3,6 +3,7 @@ import { StyleSheet, TextInput, View } from "react-native";
 import { Choice } from "@/components/Choice";
 import { SourceSheet } from "@/components/SourceSheet";
 import { Word } from "@/components/Word";
+import type { Source } from "~/lib/stellar/types";
 import { useSession } from "@/session";
 import { color, font, shadow } from "@/theme";
 
@@ -13,8 +14,10 @@ const amountWidth = (text: string, size: number) => {
   return Math.max(1.6, ems + 0.9) * size;
 };
 
-export function AmountLine({ word, sheetTitle, size }: { word: string; sheetTitle: string; size: number }) {
-  const { source, amountText, setAmountText } = useSession();
+type AmountLineProps = { word: string; sheetTitle: string; size: number; source: Source; sources: Source[]; onPick: (id: string) => void };
+
+export function AmountLine({ word, sheetTitle, size, source, sources, onPick }: AmountLineProps) {
+  const { amountText, setAmountText } = useSession();
   const [picking, setPicking] = useState(false);
   return (
     <View style={styles.line}>
@@ -25,7 +28,7 @@ export function AmountLine({ word, sheetTitle, size }: { word: string; sheetTitl
         style={[styles.amount, { width: amountWidth(amountText, size), height: size * 1.5, borderRadius: size * 0.42, fontSize: size, letterSpacing: size * -0.05 }]}
       />
       <Choice of={source} text={source.label} label={sheetTitle + " " + source.label + ". Change"} size={size} onPress={() => setPicking(true)} />
-      {picking && <SourceSheet title={sheetTitle} onClose={() => setPicking(false)} />}
+      {picking && <SourceSheet title={sheetTitle} selected={source} sources={sources} onPick={onPick} onClose={() => setPicking(false)} />}
     </View>
   );
 }

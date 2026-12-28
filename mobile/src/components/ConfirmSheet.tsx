@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { ImpactLine } from "@/components/ImpactLine";
 import { Cta } from "@/components/Cta";
 import { Icon } from "@/components/Icon";
 import type { IconName } from "@/components/Icon";
@@ -11,7 +12,7 @@ import { color, radius } from "@/theme";
 
 export type Term = { icon: IconName; text: string };
 export type Side = { label: string; value: string };
-export type Check = { title: string; from: Side; to: Side; guard: Term; details: Term[]; sending: string };
+export type Check = { title: string; from: Side; to: Side; guard: Term; impact?: number | null; details: Term[]; sending: string };
 export type Finished = { title: string; text: string };
 
 type ConfirmSheetProps<Job> = {
@@ -65,6 +66,7 @@ function Done({ title, text, hash, onClose }: Finished & { hash: string; onClose
 }
 
 export function ConfirmSheet<Job>({ stage, check, finished, onConfirm, onClose }: ConfirmSheetProps<Job>) {
+  const { testnet } = useSession();
   if (stage.step === "done") {
     return <Sheet title="" onClose={onClose}><Done {...finished(stage.job, stage.received)} hash={stage.hash} onClose={onClose} /></Sheet>;
   }
@@ -79,7 +81,7 @@ export function ConfirmSheet<Job>({ stage, check, finished, onConfirm, onClose }
     );
   }
   const shown = check(stage.job);
-  const label = stage.step === "review" ? "Confirm with play money" : stage.step === "signing" ? "Signing…" : shown.sending;
+  const label = stage.step === "review" ? testnet ? "Confirm with play money" : "Confirm" : stage.step === "signing" ? "Signing…" : shown.sending;
   return (
     <Sheet title={shown.title} locked={stage.step === "sending"} onClose={onClose}>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.body}>
@@ -90,6 +92,7 @@ export function ConfirmSheet<Job>({ stage, check, finished, onConfirm, onClose }
           <SideLine {...shown.to} />
         </View>
         <TermLine {...shown.guard} />
+        <ImpactLine impact={shown.impact ?? null} />
         <Details terms={shown.details} />
         <Cta label={label} busy={stage.step !== "review"} onPress={onConfirm} />
       </ScrollView>

@@ -36,7 +36,7 @@ export default function AssetScreen() {
             </View>
           </View>
           {!testnet && <MarketPanel asset={asset} width={width - GUTTER * 2} />}
-          <Ask fixed />
+          {asset.access !== "venue" && <Ask fixed />}
           <Answer asset={asset} />
         </>
       ) : <View style={styles.head}><Title>Solara does not list that asset</Title></View>}

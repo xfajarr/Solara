@@ -3,7 +3,7 @@ import { StyleSheet, View } from "react-native";
 import { Txt } from "@/components/Txt";
 import { color, radius, shadow } from "@/theme";
 
-export function EarnCard({ coin, label, action, children }: { coin: ReactNode; label: string; action?: ReactNode; children: ReactNode }) {
+export function CoinCard({ coin, label, action, children }: { coin: ReactNode; label: string; action?: ReactNode; children: ReactNode }) {
   return (
     <View style={styles.card}>
       <View style={styles.head}>
