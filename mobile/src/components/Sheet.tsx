@@ -9,9 +9,9 @@ import { color, radius } from "@/theme";
 const RISE_MS = 300;
 const TALL_SHARE = 0.84;
 
-type SheetProps = { title: string; tall?: boolean; onClose: () => void; children: ReactNode };
+type SheetProps = { title: string; tall?: boolean; locked?: boolean; onClose: () => void; children: ReactNode };
 
-export function Sheet({ title, tall = false, onClose, children }: SheetProps) {
+export function Sheet({ title, tall = false, locked = false, onClose, children }: SheetProps) {
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const rise = useRef(new Animated.Value(0)).current;
@@ -20,11 +20,14 @@ export function Sheet({ title, tall = false, onClose, children }: SheetProps) {
     Animated.timing(rise, { toValue: 1, duration: RISE_MS, easing: Easing.bezier(0.22, 0.8, 0.2, 1), useNativeDriver: true }).start();
   }, [rise]);
 
+  const leave = () => {
+    if (!locked) onClose();
+  };
   const most = height * TALL_SHARE;
   return (
-    <Modal transparent visible animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
+    <Modal transparent visible animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={leave}>
       <Animated.View style={[StyleSheet.absoluteFill, styles.scrim, { opacity: rise }]}>
-        <Pressable style={styles.fill} accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} />
+        <Pressable style={styles.fill} accessibilityRole="button" accessibilityLabel="Close" onPress={leave} />
       </Animated.View>
       <KeyboardAvoidingView behavior="padding" style={styles.dock} pointerEvents="box-none">
         <Animated.View
@@ -33,9 +36,11 @@ export function Sheet({ title, tall = false, onClose, children }: SheetProps) {
         >
           <View style={styles.head}>
             <Txt size={24} weight="medium" track={-0.04} accessibilityRole="header">{title}</Txt>
-            <Pressable accessibilityRole="button" accessibilityLabel="Close" hitSlop={4} onPress={onClose} style={styles.close}>
-              <Icon name="close" size={18} />
-            </Pressable>
+            {!locked && (
+              <Pressable accessibilityRole="button" accessibilityLabel="Close" hitSlop={4} onPress={onClose} style={styles.close}>
+                <Icon name="close" size={18} />
+              </Pressable>
+            )}
           </View>
           {children}
         </Animated.View>
@@ -49,6 +54,6 @@ const styles = StyleSheet.create({
   scrim: { backgroundColor: color.scrim },
   dock: { flex: 1, justifyContent: "flex-end" },
   panel: { flexShrink: 1, gap: 10, paddingTop: 16, paddingHorizontal: 12, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, backgroundColor: color.surface },
-  head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 8 },
+  head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 40, paddingHorizontal: 8 },
   close: { width: 40, height: 40, alignItems: "center", justifyContent: "center", borderRadius: radius.full, backgroundColor: color.tint }
 });
