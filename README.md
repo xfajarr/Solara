@@ -7,7 +7,7 @@
 
 <p align="center">
   <a href="https://solara.xfajarr-web3.workers.dev"><img alt="App status" src="https://img.shields.io/website?url=https%3A%2F%2Fsolara.xfajarr-web3.workers.dev&label=app&up_message=live&down_message=down"></a>
-  <a href="https://github.com/xfajarr/Solara/actions/workflows/checks.yml"><img alt="Checks" src="https://github.com/xfajarr/Solara/actions/workflows/checks.yml/badge.svg"></a>
+  <a href="#checks"><img alt="229 offline assertions" src="https://img.shields.io/badge/checks-229%20offline%20assertions-2ea44f"></a>
   <img alt="Stellar mainnet and testnet" src="https://img.shields.io/badge/Stellar-mainnet%20%2B%20testnet-111111?logo=stellar&logoColor=white">
   <img alt="38 real-world assets" src="https://img.shields.io/badge/real--world%20assets-38-e8a317">
   <img alt="Built for Stellar Hacks: Full Orbit" src="https://img.shields.io/badge/Stellar%20Hacks-Full%20Orbit-6f42c1">
