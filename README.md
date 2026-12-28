@@ -1,6 +1,6 @@
 # Solara
 
-Buy tokenized real-world assets on Stellar from your own wallet: bonds, yield dollars, stock tokens, metals and currencies.
+Build wealth a little every week: buy tokenized stocks, bonds, gold and yield dollars on Stellar from your own wallet, from $10, and repeat the buy weekly or monthly.
 
 You say what you want and how much you have ("I want US bonds with 100 USDC"), Solara shows what you would get, and you sign the order in your wallet. Solara never holds your money or keys.
 
