@@ -1,6 +1,7 @@
 import { Coin, SourceCoin, UnknownCoin } from "~/components/Coin";
 import { FaucetBanner } from "~/components/FaucetBanner";
 import { Icon } from "~/components/Icon";
+import { PlanBanner } from "~/components/PlanBanner";
 import { Portfolio } from "~/components/Portfolio";
 import { Stage } from "~/components/Stage";
 import { useActivity } from "~/hooks/useActivity";
@@ -44,7 +45,7 @@ function actionText({ kind, paid, got }: ActivityEntry): string {
 }
 
 export default function Holdings() {
-  const { config, catalog, network, networkId, wallet, activityKey, mode } = useSession();
+  const { config, catalog, network, networkId, wallet, activityKey, mode, plans, dropPlan } = useSession();
   const activity = useActivity({ api: config.api, network: networkId, wallet: wallet.address, refreshKey: activityKey });
   const day = new Intl.DateTimeFormat(locale(), { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
   const connected = Boolean(wallet.address);
@@ -54,6 +55,7 @@ export default function Holdings() {
   return (
     <Stage labelledBy="holdings-title">
       <FaucetBanner />
+      <PlanBanner />
       {mode === "pro" && <Portfolio holdings={lines} />}
       {mode === "lite" && <h1 className="title" id="holdings-title">What you hold</h1>}
       {mode === "lite" && status && <p className="hint" role="status">{status}</p>}
@@ -68,6 +70,28 @@ export default function Holdings() {
             </li>
           ))}
         </ul>
+      )}
+      {plans.length > 0 && (
+        <>
+          <h2 className="subhead">Repeating buys</h2>
+          <ul className="list">
+            {plans.map((plan) => {
+              const asset = catalog.assets.find((listed) => listed.id === plan.asset);
+              const source = catalog.sources.find((listed) => listed.id === plan.source);
+              if (!asset || !source) return null;
+              return (
+                <li key={plan.id} className="option">
+                  <Coin asset={asset} />
+                  <span className="option__names">
+                    <strong>{capitalized(asset.want)}</strong>
+                    <small>{plan.amount} {source.code} every {plan.every}, next on {new Intl.DateTimeFormat(locale(), { day: "numeric", month: "short" }).format(plan.next)}</small>
+                  </span>
+                  <button className="mini" type="button" onClick={() => dropPlan(plan.id)}>Stop</button>
+                </li>
+              );
+            })}
+          </ul>
+        </>
       )}
       {activity.length > 0 && (
         <>
