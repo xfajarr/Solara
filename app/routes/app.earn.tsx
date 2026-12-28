@@ -80,10 +80,11 @@ export default function Earn() {
       <>
         <span className="orb">{asset ? <Coin asset={asset} /> : <PlaceCoin place={placeOf(pool)} source={source} />}</span>
         <strong className="vault__name">{asset ? capitalized(asset.want) : held + " on " + placeOf(pool)}</strong>
-        <small className="vault__sub">{asset ? pool.symbol + " by " + placeOf(pool) : pool.poolMeta || inside(pool)}</small>
+        <small className="vault__sub">{asset ? pool.symbol + " by " + placeOf(pool) : pool.poolMeta || "Lending pool"}</small>
         <span className="vault__box">
           <span><small>{venue?.kind === "vault" ? "Target a year" : "Rate a year"}</small><b>{rate(pool)}</b></span>
           {amount && pool.apy !== null && <span><small>You'd earn</small><b>{earned(pool)}</b></span>}
+          {pool.tvlUsd !== null && <span><small>Inside</small><b>{formatUsd(pool.tvlUsd, locale())}</b></span>}
         </span>
         <span className="vault__go">{asset ? "Buy" : venue ? "Start earning" : "See pool"}</span>
       </>
@@ -104,10 +105,11 @@ export default function Earn() {
 
   return (
     <>
-      <Stage labelledBy="earn-title">
+      <Stage labelledBy="earn-title" wide>
         <h1 className="sr-only" id="earn-title">Earn on what you hold</h1>
         <FaucetBanner />
-
+        <div className={deposits.length || others.length || small.length ? "desk desk--earn" : "desk desk--solo"}>
+        <div className="desk__side">
         <form className="ask" noValidate onSubmit={(event) => event.preventDefault()}>
           <p className="ask__line">
             <label className="ask__word" htmlFor="held">I hold</label>
@@ -146,6 +148,8 @@ export default function Earn() {
           )}
           {failed && <button className="cta" type="button" onClick={feed.retry}>Try again</button>}
         </div>
+        </div>
+        <div className="desk__main">
 
         {deposits.length > 0 && (
           <>
@@ -163,24 +167,14 @@ export default function Earn() {
           </>
         )}
 
-        {others.length > 0 && (
+        {others.length + small.length > 0 && (
           <>
-            <h2 className="subhead">Other ways to earn on {held}</h2>
-            <ul className="vaults">{others.map(card)}</ul>
+            <h2 className="subhead">{best ? "Other ways to earn on " + held : "Ways to earn on " + held}</h2>
+            <ul className="vaults">{[...others, ...small].map(card)}</ul>
           </>
         )}
-        {small.length > 0 && best && (
-          <details className="more more--pools">
-            <summary>Smaller pools ({small.length})</summary>
-            <ul className="vaults">{small.map(card)}</ul>
-          </details>
-        )}
-        {small.length > 0 && !best && (
-          <>
-            <h2 className="subhead">Smaller pools, each under $1M</h2>
-            <ul className="vaults">{small.map(card)}</ul>
-          </>
-        )}
+        </div>
+        </div>
       </Stage>
       {picking && <SourceMenu title="I hold" onClose={() => setPicking(false)} />}
       {estimating && best && best.apy !== null && (
