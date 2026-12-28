@@ -11,25 +11,22 @@ type EarnSheetProps = { review: EarnReview; onConfirm: () => void; onClose: () =
 
 const MAX_FEE_XLM = "0.5";
 
-function termsFor({ venue, direction, rate }: EarnTarget, code: string, testnet: boolean): Term[] {
+function termsFor({ venue, direction, rate }: EarnTarget, code: string, testnet: boolean): { shown: Term[]; rest: Term[] } {
   const fee: Term = { icon: "fee", text: "Network fee: " + MAX_FEE_XLM + " XLM at most, usually far less." };
-  if (direction === "out") return [{ icon: "shield", text: "Everything you have there, with what it earned, comes back to your own wallet." }, fee];
+  if (direction === "out") return { shown: [{ icon: "shield", text: "Everything you have there, with what it earned, comes back to your own wallet." }], rest: [fee] };
+  const pool = venue.kind === "pool";
   const yearly = rate === null ? "" : formatPercent(rate, locale()) + " a year";
-  const how: Term[] = venue.kind === "pool"
-    ? [
-      { icon: "verified", text: "Your " + code + " is lent to borrowers in this pool." + (yearly ? " It pays " + yearly + " right now, and the rate moves with demand." : "") },
-      { icon: "clock", text: "You can withdraw any time, as long as the pool has enough that is not lent out." }
+  const how: Term = { icon: "verified", text: pool ? "Your " + code + " is lent to borrowers in this pool." : "Run by " + venue.place + ", which places most deposits elsewhere to earn." };
+  const pays: Term = { icon: "verified", text: pool ? "Earns " + yearly + " right now. The rate moves with demand." : "Aims for " + yearly + ". That is a target, not a promise." };
+  return {
+    shown: [yearly ? pays : how, ...(testnet ? [] : [{ icon: "lock" as const, text: "You can lose money. Solara does not run or insure this pool." }])],
+    rest: [
+      ...(yearly ? [how] : []),
+      { icon: "clock", text: pool ? "You can withdraw any time, as long as the pool has enough that is not lent out." : "Withdrawals are paid from what is left in the vault, so a large one can wait." },
+      { icon: "shield", text: "Before you sign, Solara checks that this can only move this amount of " + code + " into this pool." },
+      fee
     ]
-    : [
-      { icon: "verified", text: "Run by " + venue.place + ", which places most deposits elsewhere to earn." + (yearly ? " " + yearly + " is its target, not a measured or promised rate." : "") },
-      { icon: "clock", text: "Withdrawals are paid from what is left in the vault, so a large one can wait." }
-    ];
-  return [
-    ...how,
-    { icon: "shield", text: "Before you sign, Solara checks that this can only move this amount of " + code + " into this pool." },
-    fee,
-    ...(testnet ? [] : [{ icon: "lock" as const, text: "You can lose money. Solara does not run or insure this pool." }])
-  ];
+  };
 }
 
 function confirmLabel(step: Open["step"], trial: boolean, paying: boolean) {
@@ -43,6 +40,8 @@ function EarnCheck({ review, onConfirm, onClose }: { review: Open; onConfirm: ()
   const { target } = review;
   const paying = target.direction === "in";
   const amount = formatTokens(Number(target.amount), null, locale()).text + " " + source.code;
+  const terms = termsFor(target, source.code, testnet);
+  const lines = (list: Term[]) => <ul className="terms">{list.map((term) => <li key={term.text}><Icon name={term.icon} size={22} /><span>{term.text}</span></li>)}</ul>;
   return (
     <>
       <SheetHead id="earn-sheet-title" title={paying ? "Check your deposit" : "Check your withdrawal"} onClose={review.step === "review" ? onClose : undefined} />
@@ -53,9 +52,11 @@ function EarnCheck({ review, onConfirm, onClose }: { review: Open; onConfirm: ()
         <p className="order__label">{paying ? "Into" : "From"}</p>
         <p className="order__big">{target.venue.place}, {target.venue.name}</p>
       </div>
-      <ul className="terms">
-        {termsFor(target, source.code, testnet).map((term) => <li key={term.text}><Icon name={term.icon} size={22} /><span>{term.text}</span></li>)}
-      </ul>
+      {lines(terms.shown)}
+      <details className="more more--terms">
+        <summary>Details</summary>
+        {lines(terms.rest)}
+      </details>
       <button className="cta" type="button" disabled={review.step !== "review"} onClick={onConfirm}>{confirmLabel(review.step, wallet.trial, paying)}</button>
       <p className="hint hint--lock"><Icon name="lock" size={18} /><span>{wallet.trial ? "Play money on Stellar testnet. Nothing real is spent." : "Solara never sees your keys. Your wallet shows the same transaction before you sign."}</span></p>
     </>

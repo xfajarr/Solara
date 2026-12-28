@@ -66,18 +66,10 @@ export function EstimateSheet({ rate, where, target, onDeposit, onClose }: Estim
           ))}
         </div>
         <p className="bars__ends"><span>Today</span><span>{month("short")}</span></p>
-        <dl className="estimate__rows">
-          <div><dt><i className="dot dot--in" />Your own money</dt><dd>{money(last.paidIn)}</dd></div>
-          {added > 0 && <p>{money(first)} now, plus {money(added)} × {term.months} months</p>}
-          <div><dt><i className="dot dot--gain" />Interest you earn</dt><dd>+{money(last.interest)}</dd></div>
-          <div className="estimate__total"><dt>What you would have</dt><dd>{money(total)}</dd></div>
-        </dl>
+        <p className="estimate__sum">You put in {money(last.paidIn)} yourself and would have <strong>{money(total)}</strong>.</p>
       </div>
       {onDeposit && deposit && <button className="cta" type="button" onClick={() => onDeposit(deposit)}>Deposit {deposit} {source.code} now</button>}
-      <p className="hint hint--center">
-        Uses {formatPercent(rate, locale())} a year, {target ? "the rate " + where + " aims for" : "today's rate at " + where}. Rates move, so the real amount will differ, and you can lose money.
-        {added > 0 ? " You make each monthly deposit yourself." : ""}
-      </p>
+      <p className="hint hint--center">At {formatPercent(rate, locale())} a year, {target ? "the rate " + where + " aims for" : "today's rate at " + where}. Rates move, and you can lose money.</p>
     </Sheet>
   );
 }

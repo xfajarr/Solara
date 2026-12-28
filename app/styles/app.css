@@ -951,10 +951,6 @@ button.price__main:hover {
   height: 260px;
 }
 
-.chart__tip {
-  display: none;
-}
-
 @media (min-width: 700px) {
   .menu.chart {
     width: min(1280px, calc(100vw - 48px));
@@ -967,12 +963,6 @@ button.price__main:hover {
     flex: 1 1 auto;
     height: auto;
     min-height: 240px;
-  }
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .chart__tip {
-    display: inline;
   }
 }
 
@@ -2459,43 +2449,25 @@ button.ghost:hover {
   font-size: 13px;
 }
 
-.estimate__rows {
-  display: grid;
-  gap: 8px;
+.estimate .estimate__sum {
   margin: 12px 0 0;
   padding-top: 14px;
   border-top: 1px solid var(--line);
   font-size: 15px;
 }
 
-.estimate__rows div {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+.more--terms {
+  margin: -6px 0;
+}
+
+.more--terms[open] {
+  display: grid;
   gap: 12px;
+  margin-bottom: 0;
 }
 
-.estimate__rows dt {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.estimate__rows dd {
-  margin: 0;
-  font-weight: 600;
-}
-
-.estimate__rows p {
-  margin: -6px 0 0 17px;
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.estimate__total {
-  padding-top: 10px;
-  border-top: 1px solid var(--line);
-  font-weight: 600;
+.more--terms .terms {
+  color: var(--ink);
 }
 
 .estimate {
@@ -2527,22 +2499,6 @@ button.ghost:hover {
 .bars__in {
   background: var(--ink);
 }
-
-.dot {
-  flex: none;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-}
-
-.dot--in {
-  background: var(--ink);
-}
-
-.dot--gain {
-  background: var(--accent);
-}
-
 
 .cta--gap {
   margin-top: 20px;

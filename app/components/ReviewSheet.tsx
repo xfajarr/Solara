@@ -61,15 +61,20 @@ function OrderCheck({ review, target, impact, compared, onConfirm, onClose }: Om
         <p className="order__label">You get about</p>
         <p className="order__big">{amountOf(target, review.quote.raw)}</p>
       </div>
-      <PriceSearch compared={compared} code={target.code} />
       <ul className="terms">
-        <li><Icon name="shield" size={22} /><span>At least <span className="num">{trimAmount(review.plan.destMin)}</span> {target.code}. {stock ? "If nobody fills the order at that price, it expires and SODAX sends your " + paying + " back." : "If the price moves past that, the order cancels itself."}</span></li>
-        {venue === "xoxno" && <li><Icon name="verified" size={22} /><span>Bought on {review.quote.hops.join(" and ")} through the XOXNO router. Before you sign, Solara checks that it can only spend your {paying}.</span></li>}
-        {stock && <li><Icon name="verified" size={22} /><span>Filled by SODAX, which charges up to 0.1%. Before you sign, Solara checks that the order can only spend your {paying} and delivers to your own wallet.</span></li>}
-        {review.plan.needsTrustline && <li><Icon name="holdings" size={22} /><span>First time buying {target.code}: Stellar sets aside 0.5 XLM in your wallet to hold it.{stock ? " Your wallet asks twice, first to add " + target.code + " and then to pay." : ""}</span></li>}
-        <li><Icon name="fee" size={22} /><span>Network fee: {review.plan.maxFee} XLM at most.</span></li>
-        <li><Icon name="clock" size={22} /><span>On {network.label}. {stock ? target.code + " arrives a few minutes after you pay, because the order is filled on Robinhood Chain." : "The order expires after 3 minutes if it does not go through."}</span></li>
+        <li><Icon name="shield" size={22} /><span>{stock ? target.code + " arrives a few minutes after you pay. " : ""}At least <span className="num">{trimAmount(review.plan.destMin)}</span> {target.code}, or {stock ? "SODAX sends your " + paying + " back" : "the order cancels itself"}.</span></li>
       </ul>
+      <details className="more more--terms">
+        <summary>{compared.length > 1 ? "Details, " + compared.length + " prices compared" : "Details"}</summary>
+        <PriceSearch compared={compared} code={target.code} />
+        <ul className="terms">
+          {venue === "xoxno" && <li><Icon name="verified" size={22} /><span>Bought on {review.quote.hops.join(" and ")} through the XOXNO router. Before you sign, Solara checks that it can only spend your {paying}.</span></li>}
+          {stock && <li><Icon name="verified" size={22} /><span>Filled by SODAX on Robinhood Chain, which charges up to 0.1%. Before you sign, Solara checks that the order can only spend your {paying} and delivers to your own wallet.</span></li>}
+          {review.plan.needsTrustline && <li><Icon name="holdings" size={22} /><span>First time buying {target.code}: Stellar sets aside 0.5 XLM in your wallet to hold it.{stock ? " Your wallet asks twice, first to add " + target.code + " and then to pay." : ""}</span></li>}
+          <li><Icon name="fee" size={22} /><span>Network fee: {review.plan.maxFee} XLM at most.</span></li>
+          <li><Icon name="clock" size={22} /><span>On {network.label}. {stock ? "The order expires if nobody fills it at that price." : "The order expires after 3 minutes if it does not go through."}</span></li>
+        </ul>
+      </details>
       {stock && (
         <label className="agree">
           <input type="checkbox" checked={eligible} disabled={review.step !== "review"} onChange={(event) => setEligible(event.target.checked)} />
