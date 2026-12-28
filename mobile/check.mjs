@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
-import { Account, Asset, Keypair, Operation, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
+import { Account, Asset, Keypair, LiquidityPoolAsset, Operation, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
 import { toStroops } from "../app/lib/stellar/amounts.ts";
-import { buildBuyXdr, contractId, planBuy } from "../app/lib/stellar/buy.ts";
+import { buildBuyXdr, buildTrustXdr, contractId, planBuy } from "../app/lib/stellar/buy.ts";
 import { ASSETS, SOURCES } from "../app/lib/stellar/catalog.ts";
 import { EARN_MAX_FEE, callFor } from "../app/lib/stellar/earn.ts";
 import { NETWORKS } from "../app/lib/stellar/networks.ts";
 import { venuesFor } from "../app/lib/stellar/venues.ts";
 import { assertSecureRandom } from "./src/lib/secureRandom.ts";
-import { signingProblem } from "./src/lib/signingRule.ts";
+import { TRUST_MAX_FEE, signingProblem } from "./src/lib/signingRule.ts";
 
 const mainnet = NETWORKS.public;
 const passphrase = mainnet.passphrase;
@@ -50,11 +50,34 @@ refused("a lower minimum", /amounts are not/, build([swap({ destMin: "0.0000001"
 refused("another asset paid", /different asset/, build([swap({ sendAsset: assetOf(usdc) })]).toXdr());
 refused("another asset bought", /different asset/, build([swap({ destAsset: assetOf(usdc) })]).toXdr());
 refused("a trustline to another asset", /adds a different asset/, build([Operation.changeTrust({ asset: assetOf(usdc) }), swap()]).toXdr());
+refused("a buy that removes the asset", /removes an asset/, build([Operation.changeTrust({ asset: assetOf(target), limit: "0" }), swap()]).toXdr());
+
+const add = { flow: "trust" };
+const trust = (asset = assetOf(usdc), patch = {}) => Operation.changeTrust({ asset, ...patch });
+const trustXdr = buildTrustXdr(mainnet, account, usdc);
+const poolLine = new LiquidityPoolAsset(Asset.native(), assetOf(usdc), 30);
+accepted("adding USDC", trustXdr, add);
+accepted("adding USDC with a limit", build([trust(undefined, { limit: "0.0000001" })]).toXdr(), add);
+refused("adding a different asset", /adds a different asset/, build([trust(assetOf(target))]).toXdr(), add);
+refused("adding USDC from another issuer", /adds a different asset/, build([trust(new Asset("USDC", other))]).toXdr(), add);
+refused("removing USDC", /removes an asset/, build([trust(undefined, { limit: "0" })]).toXdr(), add);
+refused("adding USDC twice", /other than adding USDC/, build([trust(), trust()]).toXdr(), add);
+refused("adding USDC next to a payment", /other than adding USDC/, build([trust(), Operation.payment({ destination: other, asset: Asset.native(), amount })]).toXdr(), add);
+refused("a liquidity-pool line", /adds a different asset/, build([trust(poolLine)]).toXdr(), add);
+refused("a buy sent as adding USDC", /other than adding USDC/, build([swap()]).toXdr(), add);
+refused("adding USDC over the fee cap", /fee is above/, build([trust()], { fee: String(TRUST_MAX_FEE + 1n) }).toXdr(), add);
+refused("adding USDC on testnet", /only signs on Mainnet/, trustXdr, add, { passphrase: NETWORKS.testnet.passphrase });
+refused("adding USDC to another account", /different account/, build([trust()], { source: other }).toXdr(), add);
+refused("adding USDC for another source", /acts for a different account/, build([trust(undefined, { source: other })]).toXdr(), add);
 
 const payer = Keypair.random();
 const inner = build([swap()]);
 inner.sign(payer);
 refused("a fee-bump", /fee-bump/, TransactionBuilder.buildFeeBumpTransaction(payer, "1000", inner, passphrase).toXdr());
+
+const outer = build([trust()]);
+outer.sign(payer);
+refused("adding USDC in a fee-bump", /fee-bump/, TransactionBuilder.buildFeeBumpTransaction(payer, "1000", outer, passphrase).toXdr(), add);
 
 const pool = venuesFor("USDC").find((venue) => venue.kind === "pool" && !venue.closed);
 const vault = venuesFor("USDC").find((venue) => venue.kind === "vault");
