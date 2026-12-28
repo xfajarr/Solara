@@ -31,7 +31,7 @@ export function useQuotes({ horizon, amount, source, assets, typed, refreshKey }
     const abort = new AbortController();
     setQuotes({ ...EMPTY, status: "loading" });
     const timer = setTimeout(async () => {
-      const limit = setTimeout(() => abort.abort(), TIMEOUT_MS);
+      const limit = setTimeout(() => abort.abort(new DOMException("Quote timed out", "TimeoutError")), TIMEOUT_MS);
       try {
         const [routes, reference] = await Promise.all([
           fetchRoutes(horizon, amount, source, assets, abort.signal),
