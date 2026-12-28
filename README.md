@@ -1,78 +1,124 @@
-# Solara
+<h1 align="center">Solara</h1>
 
-Build wealth a little every week: buy tokenized stocks, bonds, gold and yield dollars on Stellar from your own wallet, from $10, and repeat the buy weekly or monthly.
+<p align="center">
+  <strong>Build wealth a little every week.</strong><br>
+  Buy tokenized stocks, bonds, gold and yield dollars on Stellar, from your own wallet, from $10.
+</p>
 
-You say what you want and how much you have ("I want US bonds with 100 USDC"), Solara shows what you would get and whether the price is fair, and you sign the order in your wallet. Solara never holds your money or keys.
+<p align="center">
+  <a href="https://solara.xfajarr-web3.workers.dev"><img alt="App status" src="https://img.shields.io/website?url=https%3A%2F%2Fsolara.xfajarr-web3.workers.dev&label=app&up_message=live&down_message=down"></a>
+  <a href="https://github.com/xfajarr/Solara/actions/workflows/checks.yml"><img alt="Checks" src="https://github.com/xfajarr/Solara/actions/workflows/checks.yml/badge.svg"></a>
+  <img alt="Stellar mainnet and testnet" src="https://img.shields.io/badge/Stellar-mainnet%20%2B%20testnet-111111?logo=stellar&logoColor=white">
+  <img alt="38 real-world assets" src="https://img.shields.io/badge/real--world%20assets-38-e8a317">
+  <img alt="Built for Stellar Hacks: Full Orbit" src="https://img.shields.io/badge/Stellar%20Hacks-Full%20Orbit-6f42c1">
+  <img alt="Last commit" src="https://img.shields.io/github/last-commit/xfajarr/Solara">
+</p>
 
-- **Live:** https://solara.xfajarr-web3.workers.dev
-- **Try it without a wallet:** open the app, press "Try it on testnet with play money", then buy. Three clicks, and it ends with a receipt on Stellar Expert.
+<p align="center">
+  <a href="https://solara.xfajarr-web3.workers.dev"><strong>Open the app</strong></a>
+  &nbsp;·&nbsp;
+  <a href="#try-it-in-one-minute">Try it in one minute</a>
+  &nbsp;·&nbsp;
+  <a href="#what-is-real-and-what-is-not">What is real and what is not</a>
+</p>
 
-![The Buy screen: "I want US bonds with 100 USDC", about 92.135 USTRY, and a fair-price check against the issuer's own value](docs/buy.png)
+<p align="center">
+  <img src="docs/buy.png" width="820" alt="The Buy screen: I want US bonds with 100 USDC, about 92.135 USTRY, and a fair-price check against the issuer's own value">
+</p>
+
+## Try it in one minute
+
+No wallet and no money needed.
+
+1. Open **https://solara.xfajarr-web3.workers.dev/app**
+2. Press **Try it on testnet with play money**
+3. Press **Buy**, then **Confirm with play money**
+
+You get a receipt on Stellar Expert, and the asset shows up in Holdings.
 
 ## The problem
 
-Stellar carries tokenized government bonds, dollars that pay interest, gold and stock tokens. A person who holds USDC has no single place to see which of them they can buy, what they would pay, and who issued them. Each asset sits behind a different issuer page, exchange screen or contract, and most of those expect you to know trustlines, paths and slippage first.
+Stellar carries tokenized government bonds, dollars that pay interest, gold and stock tokens. A person holding USDC has no single place to see which ones they can buy, what they would pay, and who issued them.
 
-## How it works
+## What Solara does
+
+- **One sentence to buy.** "I want US bonds with 100 USDC." You see what you get before you connect a wallet.
+- **The better of two prices.** Every order is quoted on Stellar's built-in exchange and on the XOXNO router.
+- **A fair-price check.** For bonds, the issuer's own value is shown next to the price you pay.
+- **A habit, not a one-off.** Repeat the same buy every week or month. Solara reminds you, you confirm.
+- **Your wallet, your keys.** Solara never holds your money. You sign every order yourself.
+
+Also inside: **Earn** (compare yearly rates and deposit into Blend, BLNT and Gami Labs), **Holdings**, and a **Pro** mode with a catalogue and price charts.
+
+## How a buy works
 
 ```mermaid
 flowchart LR
-  A["I want US bonds<br>with 100 USDC"] --> B["Quote on the Stellar exchange<br>and the XOXNO router"]
-  B --> C["Keep the better price,<br>compare with the issuer value"]
-  C --> D["Review: you pay, you get,<br>the least you accept"]
+  A["I want US bonds<br>with 100 USDC"] --> B["Two quotes:<br>Stellar exchange, XOXNO router"]
+  B --> C["Better price kept,<br>checked against the issuer value"]
+  C --> D["Review:<br>pay, get, least you accept"]
   D --> E["Sign in your wallet"]
   E --> F["Receipt on Stellar Expert,<br>asset in Holdings"]
 ```
 
-1. **Say what you want.** Pick an asset, an amount and what you pay with (USDC, XLM or EURC).
-2. **Two quotes.** Solara asks Stellar's built-in exchange for the best path and asks the XOXNO router, then uses the one that gives more.
-3. **Fair-price check.** For Etherfuse bonds, the issuer's published value is shown next to the price you pay.
-4. **Review.** One sheet shows what you pay, what you get, and the least you accept. Below that amount the order cancels itself.
-5. **Sign.** The order is built in the browser and signed in your wallet. If you do not hold the asset yet, the trustline is added in the same transaction.
-6. **Receipt.** A link to the transaction on Stellar Expert, and the asset appears in Holdings.
-7. **Repeat.** Set the same buy for every week or month. Solara reminds you when it is due and you confirm it in your wallet.
-
-Also in the app: **Earn** compares yearly rates for what you hold and deposits into Blend, BLNT and Gami Labs. **Holdings** lists balances and what you did in Solara. **Pro** mode adds a catalogue sorted by weekly volume and a page per asset with its price chart.
+If you do not hold the asset yet, the trustline is added in the same transaction. If the price moves below the least you accept, the order cancels itself.
 
 ## What is real and what is not
 
-**Real, on mainnet**
+### ✅ Real, on mainnet
 
-- 38 assets: 6 bonds, 3 yield dollars, 12 stock tokens, 5 metals and 12 currencies. `pnpm check:live` compares each one with its issuer account on Horizon (home domain, authorization flag) and with the issuer's `stellar.toml`.
-- Quotes, prices, issuer bond values, pool rates and weekly volume are live. Nothing on the mainnet screens is sample data.
-- Orders are built in the browser and signed in the user's own wallet (Freighter, LOBSTR, xBull and others through Stellar Wallets Kit).
+- **38 assets:** 6 bonds, 3 yield dollars, 12 stock tokens, 5 metals, 12 currencies. Each is checked against its issuer on Horizon and the issuer's `stellar.toml`.
+- **Live data:** quotes, prices, issuer bond values, pool rates and weekly volume. No sample data on mainnet screens.
+- **Your own wallet:** Freighter, LOBSTR, xBull and others through Stellar Wallets Kit.
 
-**Proven end to end on testnet**
+### 🧪 Proven end to end on testnet
 
-- A buy through the Stellar exchange: `pnpm testnet`, and the play-money mode in the live app. Example receipt: [7da1d70e…](https://stellar.expert/explorer/testnet/tx/7da1d70e5340f6ef8c718f130744aeaa7d67fad75e1208519e0f4e51d2af6169)
-- A swap through the XOXNO router: `pnpm testnet:router`
-- A deposit into a Blend pool and a withdrawal from it: `pnpm testnet:earn`
+| What | How to see it |
+| --- | --- |
+| A buy on the Stellar exchange | Play-money mode in the live app, or `pnpm testnet`. [Example receipt](https://stellar.expert/explorer/testnet/tx/7da1d70e5340f6ef8c718f130744aeaa7d67fad75e1208519e0f4e51d2af6169) |
+| A swap through the XOXNO router | `pnpm testnet:router` |
+| A deposit into a Blend pool, then a withdrawal | `pnpm testnet:earn` |
 
-**Not done yet**
+### ⏳ Not done yet
 
 - No mainnet purchase or deposit is linked here yet. The mainnet path runs the same code as testnet.
-- Stock token orders are built and checked up to the unsigned order, and have never been executed. SODAX has no testnet.
-- Testnet mode buys a test token named SOLARA, because the real issuers do not exist on testnet.
-- Repeat buys are reminders. The plan is saved in the browser and you confirm each buy in your wallet. Nothing buys on its own.
+- Stock token orders are built and checked, but have never been executed. SODAX has no testnet.
+- Testnet mode buys a test token named SOLARA, because the real issuers are not on testnet.
+- Repeat buys are reminders. Nothing buys on its own.
 - Solara does not pay network fees for you, so the wallet needs a little XLM.
-- Solara has no contract of its own. It calls the ones listed below. It has not been audited.
+- Not audited.
 
-## What it uses on Stellar
+## Built on Stellar
 
-| Used for | What | Address or source |
-| --- | --- | --- |
-| Best path, order, price history | Stellar's built-in exchange through Horizon (path payments, trade aggregations) | `horizon.stellar.org` |
-| Second quote and routed swaps | XOXNO router | `CCVENFSVCBYDHVOACFZXMNNYVOZ3LKXPZYU5LUI4N7KTXOKRVYD7F3TR` |
-| A third price, shown for comparison only | Stellar Broker | `api.stellar.broker` |
-| Bonds and their issuer value | Etherfuse | `api.etherfuse.com` |
-| Stock tokens | SODAX (Robinhood stock tokens), blocked in restricted countries | `CCGF33A4CO6D3BXFEKPXVCFCZBK76I3AQOZK6KIKRPAWAZR3632WHCJ3` |
-| Currency reference prices | Reflector forex oracle | `CBKGPWGKSKZF52CFHMTRR23TBWTPMRDIYZ4O2P5VS65BMHYH4DXMCJZC` |
-| Earn deposits | Blend pools: Fixed, YieldBlox, Fixed v2.1 | `CAJJZSGM…`, `CCCCIQSD…`, `CBAKAZUE…` |
-| Earn deposits | BLNT Fixed Pool V3 | `CACSQWCM…` |
-| Earn deposits | Gami Labs earnUSDC and earnXLM vaults | `CCL3WITW…`, `CC6TRAPQ…` |
-| Pool rates | DeFiLlama yields | `yields.llama.fi` |
+Solara has no contract of its own. It calls what already exists.
 
-Full pool and vault addresses are in [`app/lib/stellar/venues.ts`](app/lib/stellar/venues.ts); network settings are in [`app/lib/stellar/networks.ts`](app/lib/stellar/networks.ts).
+| Part of Stellar | Used for |
+| --- | --- |
+| Built-in exchange (Horizon) | Best path, the order itself, price history |
+| XOXNO router | Second quote and routed swaps |
+| Etherfuse | Bonds and the issuer's value for each |
+| Blend, BLNT, Gami Labs | Earn deposits and withdrawals |
+| SODAX | Robinhood stock tokens, blocked in restricted countries |
+| Reflector | Reference prices for currencies |
+
+<details>
+<summary>Contract addresses</summary>
+
+| What | Address |
+| --- | --- |
+| XOXNO router | `CCVENFSVCBYDHVOACFZXMNNYVOZ3LKXPZYU5LUI4N7KTXOKRVYD7F3TR` |
+| SODAX asset manager | `CCGF33A4CO6D3BXFEKPXVCFCZBK76I3AQOZK6KIKRPAWAZR3632WHCJ3` |
+| Reflector forex oracle | `CBKGPWGKSKZF52CFHMTRR23TBWTPMRDIYZ4O2P5VS65BMHYH4DXMCJZC` |
+| Blend Fixed Pool | `CAJJZSGMMM3PD7N33TAPHGBUGTB43OC73HVIK2L2G6BNGGGYOSSYBXBD` |
+| Blend YieldBlox Pool | `CCCCIQSDILITHMM7PBSLVDT5MISSY7R26MNZXCX4H7J5JQ5FPIYOGYFS` |
+| Blend Fixed v2.1 Pool | `CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO` |
+| BLNT Fixed Pool V3 | `CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7` |
+| Gami Labs earnUSDC vault | `CCL3WITWFFXIHV2I52ECV5DPIEOFSTU3PBPR53ILPLF2IP5KHECXRUTY` |
+| Gami Labs earnXLM vault | `CC6TRAPQD3NK7THUKWPV5SL2JHKQGNXZVB6S6MVYFSLRWAKEFUWZKZ7J` |
+
+Other sources: Stellar Broker (a third price, shown for comparison only), DeFiLlama (pool rates).
+
+</details>
 
 ## Run it
 
@@ -82,28 +128,22 @@ cp .dev.vars.example .dev.vars
 pnpm dev
 ```
 
-The app runs without any key. `SODAX_API_KEY` is only needed for the Stocks shelf.
+No key is needed. `SODAX_API_KEY` only switches on the Stocks shelf.
 
 ## Checks
 
 ```sh
-pnpm typecheck        # types
 pnpm check            # 229 offline assertions, no network needed
+pnpm typecheck        # types
 pnpm check:live       # every listed asset against Horizon and the issuer's stellar.toml
-pnpm testnet          # creates a test token and buys it on Stellar testnet
-pnpm testnet:router   # swaps through the router on testnet
-pnpm testnet:earn     # deposits into a Blend pool on testnet and withdraws
 ```
 
-`pnpm check` covers the catalogue, how an order is planned (trustline, reserve, minimum received), the exact transaction that is built, and tamper tests: a router, stock or Earn approval that moves a different amount, a different token or pays a different address is refused before the wallet opens.
+`pnpm check` covers the catalogue, how an order is planned, the exact transaction that is built, and tamper tests: an approval that moves a different amount, a different token or pays a different address is refused before the wallet opens.
 
-## Stack
+<details>
+<summary>Backend</summary>
 
-React Router 8 (framework mode), React 19, Vite, Cloudflare Workers, `@stellar/stellar-sdk`, Stellar Wallets Kit, liveline.
-
-## Backend
-
-`api/` is a separate Worker built with Hono. It keeps a record of completed buys, deposits and withdrawals in a D1 database and serves activity and market data.
+`api/` is a separate Worker built with Hono. It records completed buys, deposits and withdrawals in a D1 database and serves activity and market data.
 
 - `POST /v1/activity` takes a network and a transaction hash. The server reads the transaction from Stellar and works out the wallet, the kind of action and the amounts itself, so nothing the browser claims is trusted.
 - `GET /v1/activity?network=&wallet=` lists what a wallet did in Solara.
@@ -116,6 +156,12 @@ pnpm install
 pnpm dev         # http://127.0.0.1:8790
 pnpm typecheck
 ```
+
+</details>
+
+## Stack
+
+React Router 8 (framework mode), React 19, Vite, Cloudflare Workers, `@stellar/stellar-sdk`, Stellar Wallets Kit, liveline.
 
 ## Status
 
