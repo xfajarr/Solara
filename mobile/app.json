@@ -7,7 +7,7 @@
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "backgroundColor": "#fffdf8",
-    "platforms": ["ios", "android"],
-    "plugins": ["expo-router"]
+    "platforms": ["ios", "android", "web"],
+    "plugins": ["expo-router", "expo-secure-store"]
   }
 }

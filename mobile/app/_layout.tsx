@@ -7,7 +7,7 @@ import { StatusBar } from "react-native";
 import { SessionProvider } from "@/session";
 import { color } from "@/theme";
 
-export const unstable_settings = { initialRouteName: "(tabs)" };
+export const unstable_settings = { anchor: "(tabs)" };
 
 export default function RootLayout() {
   const [loaded, failed] = useFonts({ Figtree_400Regular, Figtree_500Medium, Figtree_600SemiBold });
