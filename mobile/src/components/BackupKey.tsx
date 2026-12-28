@@ -8,6 +8,7 @@ import { Problem } from "@/components/Problem";
 import { Bone } from "@/components/Bone";
 import { Txt } from "@/components/Txt";
 import { revealDeviceSecret } from "@/lib/deviceWallet";
+import { SECRET_COPIED, copySecret } from "@/lib/secretClipboard";
 import { useSession } from "@/session";
 import { color, radius } from "@/theme";
 
@@ -40,8 +41,8 @@ export function BackupKey({ address }: { address: string }) {
       {!secret && !problem && <Bone style={styles.bone} />}
       {secret ? (
         <View style={styles.key}>
-          <KeyText text={secret} />
-          <CopyButton label="Copy" text={secret} />
+          <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden aria-hidden><KeyText text={secret} /></View>
+          <CopyButton label="Copy" text={secret} copied={SECRET_COPIED} copy={copySecret} />
         </View>
       ) : null}
       {device.problem ? <Txt size={15} tone={color.bad} accessibilityRole="alert">{device.problem}</Txt> : null}

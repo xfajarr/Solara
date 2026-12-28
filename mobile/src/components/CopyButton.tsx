@@ -1,11 +1,13 @@
-import * as Clipboard from "expo-clipboard";
 import { useState } from "react";
 import { SmallButton } from "@/components/SmallButton";
+import { copyPublic } from "@/lib/secretClipboard";
 
-export function CopyButton({ label, text }: { label: string; text: string }) {
+type CopyButtonProps = { label: string; text: string; copied?: string; copy?: (text: string) => Promise<boolean> };
+
+export function CopyButton({ label, text, copied = "Copied", copy = copyPublic }: CopyButtonProps) {
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
-  const copy = () => {
-    Clipboard.setStringAsync(text).then((done) => setState(done ? "copied" : "failed"), () => setState("failed"));
+  const press = () => {
+    copy(text).then((done) => setState(done ? "copied" : "failed"), () => setState("failed"));
   };
-  return <SmallButton label={state === "copied" ? "Copied" : state === "failed" ? "Couldn't copy" : label} onPress={copy} />;
+  return <SmallButton label={state === "copied" ? copied : state === "failed" ? "Couldn't copy" : label} onPress={press} />;
 }
