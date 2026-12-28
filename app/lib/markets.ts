@@ -18,11 +18,11 @@ export type Market = {
 };
 
 export const PRICE_FROM: Record<PriceSource, string> = {
-  exchange: "Price from trades on the Stellar exchange",
-  issuer: "Price published by its issuer",
-  reflector: "Price from the Reflector oracle on Stellar",
-  coingecko: "Price of its Robinhood stock token, from CoinGecko",
-  tradexyz: "Price of the share on trade.xyz"
+  exchange: "Stellar exchange",
+  issuer: "Its issuer",
+  reflector: "Reflector oracle",
+  coingecko: "CoinGecko",
+  tradexyz: "trade.xyz"
 };
 
 export const ROBINHOOD_TOKENS: Record<string, string> = {

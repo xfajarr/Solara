@@ -133,10 +133,7 @@ export function ChartPanel({ asset, source, price, hourly, issuerPrice }: ChartP
           <button type="button" className="net__item" aria-pressed={candles} onClick={() => setCandles(true)}>Candles</button>
         </div>
       </div>
-      <p className="hint hint--center">
-        {candles ? "Each candle is one " + resolution + " of trades" : "Average price of trades"} on the Stellar exchange, in {source.code}.
-        {issuerValue ? " The dashed line is the issuer's own value, " + money(issuerValue) + "." : ""}
-      </p>
+      {issuerValue && <p className="hint hint--center">The dashed line is the issuer's own value, {money(issuerValue)}.</p>}
     </>
   );
 }

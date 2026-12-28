@@ -8,7 +8,7 @@ import { ChartPanel } from "~/components/PriceChart";
 import { Stage } from "~/components/Stage";
 import { useIssuerPrices } from "~/hooks/useIssuerPrices";
 import { usePriceHistory } from "~/hooks/usePriceHistory";
-import { capitalized, formatClock, formatTokens, formatUsd, locale } from "~/lib/format";
+import { capitalized, formatTokens, formatUsd, locale } from "~/lib/format";
 import { PRICE_FROM, marketId } from "~/lib/markets";
 import { useSession } from "~/session";
 
@@ -39,38 +39,40 @@ export default function AssetPage() {
   const facts = [
     { label: "Size on Stellar", value: market?.marketCap != null ? formatUsd(market.marketCap, locale()) : "—" },
     { label: "Traded this week", value: market ? formatUsd(market.volume7d, locale()) : "—" },
-    { label: "Wallets holding it", value: market?.holders != null ? new Intl.NumberFormat(locale()).format(market.holders) : "—" }
+    { label: "Wallets holding it", value: market?.holders != null ? new Intl.NumberFormat(locale()).format(market.holders) : "—" },
+    ...(market?.source ? [{ label: "Price from", value: PRICE_FROM[market.source] }] : [])
   ];
 
   return (
-    <Stage labelledBy="asset-title">
+    <Stage labelledBy="asset-title" wide>
       <FaucetBanner />
-      {back}
-      <header className="asset">
-        <span className="orb"><Coin asset={asset} /></span>
-        <div>
-          <h1 className="title" id="asset-title">{capitalized(asset.want)}</h1>
-          <p className="asset__name">{asset.name}, {asset.code}</p>
+      <div className="desk">
+        <div className="desk__main">
+          {back}
+          <header className="asset">
+            <span className="orb"><Coin asset={asset} /></span>
+            <div>
+              <h1 className="title" id="asset-title">{capitalized(asset.want)}</h1>
+              <p className="asset__name">{asset.name}, {asset.code}</p>
+            </div>
+          </header>
+          <section className="panel" aria-label="Price">
+            <ChartPanel asset={asset} source={source} price={source.dollar && market ? market.price : null} hourly={history} issuerPrice={issuerPrices ? issuerPrices[asset.code] : undefined} />
+          </section>
+          <dl className="stats">
+            {facts.map((fact) => <div key={fact.label}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}
+          </dl>
         </div>
-      </header>
-
-      <section className="panel" aria-label="Price">
-        <ChartPanel asset={asset} source={source} price={source.dollar && market ? market.price : null} hourly={history} issuerPrice={issuerPrices ? issuerPrices[asset.code] : undefined} />
-      </section>
-
-      <dl className="stats">
-        {facts.map((fact) => <div key={fact.label}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}
-      </dl>
-      {market?.source && <p className="hint hint--center hint--source">{PRICE_FROM[market.source]}{market.pricedAt ? ", " + formatClock(new Date(market.pricedAt * 1000), locale()) : ""}.</p>}
-
-      {held > 0 && (
-        <p className="panel panel--row">
-          <span>You hold</span>
-          <strong>{formatTokens(held, null, locale()).text} {asset.code}{market?.price != null ? ", worth " + formatUsd(held * market.price, locale()) : ""}</strong>
-        </p>
-      )}
-
-      <BuyFlow fixed />
+        <aside className="desk__side">
+          {held > 0 && (
+            <p className="panel panel--row">
+              <span>You hold</span>
+              <strong>{formatTokens(held, null, locale()).text} {asset.code}{market?.price != null ? ", worth " + formatUsd(held * market.price, locale()) : ""}</strong>
+            </p>
+          )}
+          <BuyFlow fixed />
+        </aside>
+      </div>
     </Stage>
   );
 }
