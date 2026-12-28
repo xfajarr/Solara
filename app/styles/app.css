@@ -1577,31 +1577,54 @@ span.option:hover {
   text-overflow: ellipsis;
 }
 
-.vault__box {
-  display: grid;
-  gap: 6px;
-  width: 100%;
-  margin: 12px 0 10px;
-  padding: 10px 12px;
-  border-radius: 16px;
-  background: var(--tint);
-  font-size: 13px;
-}
-
-.vault__box span {
+.vault__rate {
   display: flex;
   align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
+  margin-top: 12px;
+  color: var(--good);
+  font-size: 30px;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
 }
 
-.vault__box small {
+.vault__rate small {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.vault__gain {
   color: var(--muted);
   font-size: 13px;
 }
 
-.vault__box b {
+.vault__gain b {
+  color: var(--good);
   font-weight: 600;
+}
+
+.vault__trend {
+  display: block;
+  align-self: stretch;
+  height: 52px;
+  width: calc(100% + 24px);
+  margin: 10px -12px 12px;
+  color: var(--good);
+}
+
+.vault__trend .spark {
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  color: inherit;
+}
+
+.answer__big--gain {
+  color: var(--good);
 }
 
 .vault__go {
