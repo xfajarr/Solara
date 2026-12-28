@@ -61,9 +61,9 @@ export async function loadMarket(ref: AssetRef, now: number): Promise<Listed> {
   const trades = marketId(ref) === marketId(DOLLAR)
     ? Promise.resolve([])
     : get<{ _embedded: { records: DayBucket[] } }>(HORIZON + "/trade_aggregations?" + side("base", ref) + "&" + side("counter", DOLLAR) + "&resolution=" + DAY * 1000 + "&limit=" + WEEK_BUCKETS + "&order=desc")
-      .then((body) => body._embedded.records, () => []);
+      .then((body) => body._embedded.records);
   const supply = ref.issuer
-    ? get<{ _embedded: { records: Supply[] } }>(HORIZON + "/assets?asset_code=" + ref.code + "&asset_issuer=" + ref.issuer).then((body) => body._embedded.records[0] || null, () => null)
+    ? get<{ _embedded: { records: Supply[] } }>(HORIZON + "/assets?asset_code=" + ref.code + "&asset_issuer=" + ref.issuer).then((body) => body._embedded.records[0] || null)
     : Promise.resolve(null);
   return summarize(ref, await trades, await supply, now);
 }
