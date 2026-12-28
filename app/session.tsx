@@ -4,6 +4,8 @@ import { useMarkets } from "~/hooks/useMarkets";
 import { useWallet } from "~/hooks/useWallet";
 import { announceActivity, reportActivity } from "~/lib/activity";
 import type { Market } from "~/lib/markets";
+import { loadPlans, settled, storePlans } from "~/lib/plans";
+import type { RepeatPlan } from "~/lib/plans";
 import type { Wallet } from "~/hooks/useWallet";
 import type { AppConfig } from "~/lib/settings.server";
 import { parseAmount } from "~/lib/stellar/amounts";
@@ -32,6 +34,10 @@ type Session = {
   amountTyped: boolean;
   setAmountText: (text: string, typed?: boolean) => void;
   wallet: Wallet;
+  plans: RepeatPlan[];
+  savePlan: (plan: RepeatPlan) => void;
+  dropPlan: (id: string) => void;
+  settlePlan: (id: string) => void;
   activityKey: number;
   announceActivity: (hash: string) => void;
   logActivity: (hash: string) => void;
@@ -56,9 +62,18 @@ export function SessionProvider({ config, children }: { config: AppConfig; child
   const [activityKey, setActivityKey] = useState(0);
   const [mode, setModeState] = useState<Mode>("lite");
 
+  const [plans, setPlans] = useState<RepeatPlan[]>([]);
+
   useEffect(() => {
     if (localStorage.getItem(MODE_KEY) === "pro") setModeState("pro");
+    setPlans(loadPlans());
   }, []);
+
+  const keepPlans = (change: (current: RepeatPlan[]) => RepeatPlan[]) => setPlans((current) => {
+    const next = change(current);
+    storePlans(next);
+    return next;
+  });
 
   const markets = useMarkets(config.api, networkId === "public");
 
@@ -113,6 +128,10 @@ export function SessionProvider({ config, children }: { config: AppConfig; child
     amountTyped: amountInput.typed,
     setAmountText: (text, typed = false) => setAmountInput({ text, typed }),
     wallet: { ...wallet, startTrial },
+    plans: plans.filter((plan) => plan.network === networkId),
+    savePlan: (plan) => keepPlans((current) => [...current.filter((other) => other.id !== plan.id), plan]),
+    dropPlan: (id) => keepPlans((current) => current.filter((plan) => plan.id !== id)),
+    settlePlan: (id) => keepPlans((current) => current.map((plan) => (plan.id === id ? settled(plan, Date.now()) : plan))),
     activityKey,
     announceActivity: announce,
     logActivity

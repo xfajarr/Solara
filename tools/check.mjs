@@ -15,6 +15,7 @@ import { callFor, earnAuthProblem } from '../app/lib/stellar/earn.ts';
 import { TEST_VENUE, venueFor } from '../app/lib/stellar/venues.ts';
 import { MAX_WINDOW, MIN_WINDOW, clampView, inView, shiftedToNow, zoomAt } from '../app/lib/chartView.ts';
 import { project, sampled } from '../app/lib/estimate.ts';
+import { after, calendarLink, isDue, readPlans, settled } from '../app/lib/plans.ts';
 import { classify } from '../api/src/lib/chain.ts';
 import { LISTED, marketId, summarize } from '../api/src/lib/markets.ts';
 import { bondReferences, peggedReferences, perpReferences, stockReferences, thinned } from '../api/src/lib/references.ts';
@@ -280,6 +281,21 @@ assert.ok(saving.interest > 330 && saving.interest < 360, 'two years at 15% with
 assert.equal(sampled(project(1, 1, 5, 60), 24).length, 20, 'five years is drawn as 20 bars');
 assert.equal(sampled(project(1, 1, 5, 12), 24).length, 12, 'one year is drawn as 12 bars');
 assert.equal(sampled(project(1, 1, 5, 60), 24).at(-1).month, 60, 'the last bar is the last month');
+
+const startOf = (year, month, day) => new Date(year, month - 1, day, 12).getTime();
+const dayOf = (time) => { const date = new Date(time); return [date.getFullYear(), date.getMonth() + 1, date.getDate()].join('-'); };
+assert.equal(dayOf(after(startOf(2026, 12, 29), 'week')), '2027-1-5', 'a weekly buy comes back seven days later');
+assert.equal(dayOf(after(startOf(2026, 12, 29), 'month')), '2027-1-29', 'a monthly buy comes back on the same day next month');
+assert.equal(dayOf(after(startOf(2027, 1, 31), 'month')), '2027-2-28', 'a monthly buy on the 31st lands on the last day of a shorter month');
+const repeat = { id: 'p1', network: 'public', asset: 'USDY:G', source: 'USDC:G', amount: '10', every: 'week', next: startOf(2026, 12, 29) };
+assert.equal(isDue(repeat, startOf(2026, 12, 28)), false, 'a plan is not due before its day');
+assert.equal(isDue(repeat, startOf(2026, 12, 30)), true, 'a plan is due after its day');
+assert.equal(dayOf(settled(repeat, startOf(2026, 12, 30)).next), '2027-1-6', 'a paid plan counts from the day it was paid');
+assert.deepEqual(readPlans('not json'), [], 'unreadable saved plans are ignored');
+assert.deepEqual(readPlans(JSON.stringify([repeat, { id: 1 }, null])), [repeat], 'only well-formed saved plans are kept');
+const calendar = decodeURIComponent(calendarLink(repeat, 'Buy 10 USDC of USDY', 'https://example.org/app'));
+assert.match(calendar, /DTSTART:20261229T090000/, 'the calendar reminder starts on the due day');
+assert.match(calendar, /RRULE:FREQ=WEEKLY/, 'the calendar reminder repeats weekly');
 
 const person = 'GAAHDKVVYWJIAT7XDX4PJCV23HQJVGCOIZSDZ44DRVT3VOILGBFWJRLK';
 const usdcIssuer = 'GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN';
