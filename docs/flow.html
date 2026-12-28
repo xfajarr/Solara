@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>How a buy works in Solara</title>
+<style>
+@font-face {
+  font-family: 'Figtree';
+  font-style: normal;
+  font-weight: 400 700;
+  src: url(https://fonts.gstatic.com/s/figtree/v9/_Xms-HUzqDCFdgfMm4S9DaRvzig.woff2) format('woff2');
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { background: transparent; }
+body { width: 820px; font-family: 'Figtree', 'Helvetica Neue', Arial, sans-serif; color: #17130e; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+.sheet {
+  width: 820px; padding: 22px 18px 20px; border-radius: 26px;
+  background:
+    radial-gradient(60% 260px at 92% 0%, rgba(255, 168, 188, 0.55), transparent 70%),
+    linear-gradient(180deg, #ffdf9c 0%, #ffeccb 46%, #fff8ec 100%);
+}
+.steps { display: flex; gap: 14px; }
+.step { position: relative; flex: 1; min-width: 0; padding: 8px 8px 14px; border-radius: 20px; background: #fff; box-shadow: 0 1px 2px rgba(120, 82, 20, 0.06), 0 10px 26px rgba(120, 82, 20, 0.13); }
+.step + .step::before {
+  content: ""; position: absolute; left: -18px; top: 66px; width: 22px; height: 22px; border-radius: 50%; background: #17130e; z-index: 2;
+}
+.step + .step::after {
+  content: ""; position: absolute; left: -11px; top: 72px; border-style: solid; border-width: 5px 0 5px 8px; border-color: transparent transparent transparent #fff; z-index: 3;
+}
+.mock { height: 134px; border-radius: 14px; background: #fff7e6; display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 10px; font-size: 11px; line-height: 1.25; }
+.head { display: flex; align-items: center; gap: 7px; margin: 12px 4px 4px; }
+.num { flex: none; width: 20px; height: 20px; border-radius: 50%; background: #17130e; color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; }
+.title { font-size: 14px; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; }
+.text { margin: 0 4px; font-size: 11.5px; line-height: 1.35; color: #716a5f; }
+
+.say { font-size: 13px; font-weight: 600; color: #8f8779; display: flex; flex-direction: column; gap: 6px; }
+.say span.row { display: flex; align-items: center; gap: 5px; }
+.say .pill { font-size: 11px; padding: 4px 7px; }
+.say { font-size: 12px; }
+.pill { white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 9px; background: #fff; color: #17130e; font-weight: 700; font-size: 12px; box-shadow: 0 1px 2px rgba(120, 82, 20, 0.1); }
+.pill.dark { background: #17130e; color: #fff; }
+.pill img { width: 14px; height: 14px; border-radius: 50%; }
+
+.route { display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 7px 8px; border-radius: 10px; background: #fff; font-weight: 600; color: #8f8779; }
+.route.best { color: #17130e; box-shadow: 0 0 0 1.5px #17130e; }
+.chip { padding: 2px 6px; border-radius: 6px; background: #ffc531; color: #17130e; font-size: 9.5px; font-weight: 700; }
+.fair { display: flex; align-items: center; gap: 5px; color: #1f8a54; font-weight: 600; font-size: 10.5px; padding: 0 2px; }
+.dot { flex: none; width: 13px; height: 13px; border-radius: 50%; background: #1f8a54; position: relative; }
+.dot::after { content: ""; position: absolute; left: 4.2px; top: 2.4px; width: 3.4px; height: 6px; border: solid #fff; border-width: 0 1.8px 1.8px 0; transform: rotate(42deg); }
+
+.line { display: flex; justify-content: space-between; align-items: baseline; color: #716a5f; }
+.line b { color: #17130e; font-size: 12px; white-space: nowrap; }
+.least { padding: 6px 8px; border-radius: 9px; background: #fff; color: #716a5f; font-size: 10px; }
+.least b { color: #17130e; }
+
+.button { padding: 10px 6px; border-radius: 999px; background: #17130e; color: #fff; font-weight: 700; font-size: 11.5px; text-align: center; }
+.keys { text-align: center; color: #716a5f; font-size: 10.5px; }
+
+.step.done { background: #17130e; }
+.step.done .mock { background: rgba(255, 255, 255, 0.08); color: #fff; align-items: center; text-align: center; }
+.step.done .num { background: #ffc531; color: #17130e; }
+.step.done .title { color: #fff; }
+.step.done .text { color: rgba(255, 255, 255, 0.66); }
+.got { white-space: nowrap; font-size: 14px; font-weight: 700; letter-spacing: -0.02em; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.got img { width: 26px; height: 26px; border-radius: 6px; }
+.went { white-space: nowrap; display: flex; align-items: center; gap: 4px; font-weight: 600; font-size: 10px; color: #7fe0ad; }
+.receipt { font-size: 10.5px; color: rgba(255, 255, 255, 0.7); text-decoration: underline; text-underline-offset: 2px; }
+</style>
+</head>
+<body>
+<div class="sheet" role="img" aria-label="How a buy works in Solara: say what you want, best price found, review, sign in your wallet, done">
+  <div class="steps">
+    <div class="step">
+      <div class="mock say">
+        <span class="row">I want</span>
+        <span class="row"><span class="pill dark"><img src="../public/assets/tokens/ustry.webp" alt="">US bonds</span></span>
+        <span class="row">with <span class="pill"><img src="../public/assets/tokens/usdc.webp" alt="">100 USDC</span></span>
+      </div>
+      <div class="head"><span class="num">1</span><span class="title">Say it</span></div>
+      <p class="text">Pick an asset and an amount. No wallet needed yet.</p>
+    </div>
+    <div class="step">
+      <div class="mock">
+        <div class="route best">Stellar exchange <span class="chip">Best</span></div>
+        <div class="route">XOXNO router</div>
+        <div class="fair"><span class="dot"></span>Fair price, says the issuer</div>
+      </div>
+      <div class="head"><span class="num">2</span><span class="title">Best price</span></div>
+      <p class="text">Two routes are quoted. The better one is used.</p>
+    </div>
+    <div class="step">
+      <div class="mock">
+        <div class="line">Pay <b>100 USDC</b></div>
+        <div class="line">Get <b>92.135 USTRY</b></div>
+        <div class="least">At least <b>91.214</b>, or the order cancels itself</div>
+      </div>
+      <div class="head"><span class="num">3</span><span class="title">Review</span></div>
+      <p class="text">What you pay, what you get, and the least you accept.</p>
+    </div>
+    <div class="step">
+      <div class="mock">
+        <div class="button">Confirm in wallet</div>
+        <div class="keys">Freighter, LOBSTR, xBull</div>
+      </div>
+      <div class="head"><span class="num">4</span><span class="title">Sign</span></div>
+      <p class="text">In your own wallet. Solara never holds your keys.</p>
+    </div>
+    <div class="step done">
+      <div class="mock">
+        <div class="went"><span class="dot"></span>Order went through</div>
+        <div class="got"><img src="../public/assets/tokens/ustry.webp" alt="">+92.135 USTRY</div>
+        <div class="receipt">See the receipt</div>
+      </div>
+      <div class="head"><span class="num">5</span><span class="title">Yours</span></div>
+      <p class="text">A receipt on Stellar, and the asset in Holdings.</p>
+    </div>
+  </div>
+</div>
+</body>
+</html>

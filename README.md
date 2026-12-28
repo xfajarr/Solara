@@ -52,13 +52,9 @@ Also inside: **Earn** (compare yearly rates and deposit into Blend, BLNT and Gam
 
 ## How a buy works
 
-```mermaid
-flowchart LR
-  A["I want US bonds<br>with 100 USDC"] --> B["Best of two quotes,<br>checked with the issuer"]
-  B --> C["Review: pay, get,<br>least you accept"]
-  C --> D["Sign in<br>your wallet"]
-  D --> E["Receipt,<br>asset in Holdings"]
-```
+<p align="center">
+  <img src="docs/flow.png" width="820" alt="How a buy works: 1 Say it, I want US bonds with 100 USDC. 2 Best price, two routes are quoted and the better one is used. 3 Review what you pay, what you get and the least you accept. 4 Sign in your own wallet. 5 Yours, a receipt on Stellar and the asset in Holdings.">
+</p>
 
 If you do not hold the asset yet, the trustline is added in the same transaction. If the price moves below the least you accept, the order cancels itself.
 
