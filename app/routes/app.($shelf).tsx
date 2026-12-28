@@ -18,7 +18,7 @@ export default function Buy() {
   }, [shelf, wanted, catalog, select]);
 
   return (
-    <Stage labelledBy="buy-title">
+    <Stage labelledBy="buy-title" wide={mode === "pro"}>
       <FaucetBanner />
       {mode === "pro" ? <Explore /> : (
         <>

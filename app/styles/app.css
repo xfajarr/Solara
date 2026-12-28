@@ -1338,12 +1338,6 @@ span.option:hover {
   background: none;
 }
 
-.field--page {
-  margin-top: 16px;
-  background: var(--surface);
-  box-shadow: var(--shadow);
-}
-
 .chips--scroll {
   flex-wrap: nowrap;
   margin: 14px -18px 0;
@@ -1393,6 +1387,302 @@ span.option:hover {
 .option__value--stack .change--down,
 .change--down {
   color: var(--bad-ink);
+}
+
+.stage--wide {
+  width: min(1120px, 100%);
+}
+
+.orb {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  border-radius: 50%;
+}
+
+.orb::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 32% 22%, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0) 44%),
+    radial-gradient(circle at 70% 92%, rgba(40, 24, 0, 0.22), rgba(40, 24, 0, 0) 52%);
+  box-shadow: inset 0 -5px 9px rgba(40, 24, 0, 0.16), inset 0 3px 5px rgba(255, 255, 255, 0.55);
+  pointer-events: none;
+}
+
+.orb .coin {
+  box-shadow: 0 2px 2px rgba(60, 40, 10, 0.16), 0 16px 24px rgba(60, 40, 10, 0.24);
+}
+
+.picks {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: min(340px, 86%);
+  gap: 14px;
+  margin: 16px -18px 0;
+  padding: 4px 18px 24px;
+  list-style: none;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 18px;
+  scrollbar-width: none;
+}
+
+.picks::-webkit-scrollbar {
+  display: none;
+}
+
+.picks li {
+  scroll-snap-align: start;
+}
+
+.pick {
+  display: grid;
+  grid-template-columns: 42% minmax(0, 1fr);
+  height: 100%;
+  min-height: 176px;
+  border-radius: 26px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+  text-decoration: none;
+  overflow: hidden;
+  transition: transform 200ms var(--ease);
+}
+
+.pick:hover {
+  transform: translateY(-3px);
+}
+
+.pick__art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  background: #fbeecb;
+}
+
+.pick__art--bonds {
+  background: linear-gradient(160deg, #e6f4ec, #cfe9da);
+}
+
+.pick__art--dollars {
+  background: linear-gradient(160deg, #e2eff7, #cde2ef);
+}
+
+.pick__art--stocks {
+  background: linear-gradient(160deg, #e9eafc, #d5d8f6);
+}
+
+.pick__art--metals {
+  background: linear-gradient(160deg, #fdf2d4, #f6e0a6);
+}
+
+.pick__art--currencies {
+  background: linear-gradient(160deg, #f9e6ee, #f1d0de);
+}
+
+.pick__art .coin {
+  width: 76px;
+  height: 76px;
+}
+
+.pick__kind {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.82);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.pick__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 16px;
+}
+
+.pick__name {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.pick__price {
+  margin-top: 8px;
+  font-size: 26px;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+}
+
+.pick__week {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-height: 18px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.pick__go {
+  display: grid;
+  place-items: center;
+  min-height: 40px;
+  margin-top: auto;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.board {
+  border-radius: 26px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.board__head {
+  display: grid;
+  gap: 10px;
+  padding: 10px 10px 4px;
+}
+
+.board .chips--scroll {
+  margin: 0;
+  padding: 0 0 2px;
+}
+
+.board .list {
+  padding: 0 6px 6px;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.board .hint {
+  margin: 0;
+  padding: 18px;
+}
+
+.board__cols {
+  display: none;
+}
+
+.option.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 64px auto;
+  grid-template-areas:
+    'coin names trend price'
+    'coin names trend change';
+  gap: 1px 12px;
+}
+
+.row .coin {
+  grid-area: coin;
+}
+
+.row .option__names {
+  grid-area: names;
+}
+
+.row .trend {
+  grid-area: trend;
+}
+
+.row__price {
+  grid-area: price;
+  justify-self: end;
+  font-weight: 600;
+}
+
+.row__change {
+  grid-area: change;
+  justify-self: end;
+  min-height: 16px;
+  line-height: 1;
+}
+
+.row__kind,
+.row__volume,
+.row__buy {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  .picks {
+    grid-auto-columns: 352px;
+  }
+
+  .board__head {
+    grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+    align-items: center;
+    padding: 12px 14px;
+  }
+
+  .board .chips--scroll {
+    justify-content: flex-end;
+  }
+
+  .board__cols,
+  .option.row {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) 72px minmax(0, 0.7fr) minmax(0, 1fr) 64px;
+    grid-template-areas: 'coin names kind price trend change volume buy';
+    gap: 14px;
+    align-items: center;
+  }
+
+  .board__cols {
+    margin: 0;
+    padding: 10px 18px;
+    border-block: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  .board__cols span:nth-child(1),
+  .board__cols span:nth-child(4) {
+    grid-column: span 2;
+  }
+
+  .board .list {
+    padding-top: 6px;
+  }
+
+  .option.row {
+    min-height: 64px;
+  }
+
+  .row__kind {
+    display: block;
+    grid-area: kind;
+    color: var(--muted);
+  }
+
+  .row__price,
+  .row__change {
+    justify-self: start;
+  }
+
+  .row__volume {
+    display: block;
+    grid-area: volume;
+    font-family: var(--mono);
+    font-size: 14px;
+  }
+
+  .row__buy {
+    display: block;
+    grid-area: buy;
+    justify-self: end;
+  }
 }
 
 .menu__list {
