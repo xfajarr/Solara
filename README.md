@@ -14,7 +14,7 @@ Live: https://solara.xfajarr-web3.workers.dev
 - **Issuer check.** For Etherfuse bonds, the issuer's own value is shown next to the price you pay.
 - **Price chart.** History from trades on the Stellar exchange, drawn with liveline.
 - **Earn.** Compares yearly rates for what you hold.
-- **Two modes.** Lite is the one-sentence buy. Pro is a brokerage-style app: a catalogue sorted by weekly volume, a page per asset with its chart, and a portfolio with total value.
+- **Two modes.** Easy is the one-sentence buy. Pro is a brokerage-style app: a catalogue sorted by weekly volume, a page per asset with its chart, and a portfolio with total value.
 - **Testnet mode.** A play-money wallet and a faucet button to try the whole flow.
 
 ## Stack
