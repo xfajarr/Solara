@@ -1,0 +1,14 @@
+{
+  "extends": "expo/tsconfig.base",
+  "compilerOptions": {
+    "strict": true,
+    "allowImportingTsExtensions": true,
+    "types": ["react", "react-native"],
+    "paths": {
+      "~/*": ["../app/*"],
+      "@/*": ["./src/*"],
+      "@stellar/stellar-sdk": ["./node_modules/@stellar/stellar-sdk"]
+    }
+  },
+  "include": ["index.ts", "app/**/*.ts", "app/**/*.tsx", "src/**/*.ts", "src/**/*.tsx"]
+}

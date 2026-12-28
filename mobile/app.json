@@ -1,0 +1,13 @@
+{
+  "expo": {
+    "name": "Solara",
+    "slug": "solara",
+    "scheme": "solara",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#fffdf8",
+    "platforms": ["ios", "android"],
+    "plugins": ["expo-router"]
+  }
+}
