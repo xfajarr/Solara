@@ -94,8 +94,7 @@ async function perpCloses(codes: string[], now: number): Promise<Past> {
       method: "POST", headers: { "Content-Type": "application/json" }, signal: AbortSignal.timeout(TIMEOUT_MS),
       body: JSON.stringify({ type: "candleSnapshot", req: { coin: "xyz:" + code, interval: "4h", startTime: (now - WEEK_SECONDS) * 1000, endTime: now * 1000 } })
     });
-    if (!response.ok) throw new Error("trade.xyz responded " + response.status);
-    return [code, ((await response.json()) as { c: string }[]).map((candle) => Number(candle.c))];
+    return [code, response.ok ? ((await response.json()) as { c: string }[]).map((candle) => Number(candle.c)) : []];
   }));
   return new Map(found);
 }
