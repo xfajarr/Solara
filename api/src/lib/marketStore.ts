@@ -42,11 +42,18 @@ export async function refreshMarkets(db: D1Database, batch: number, now: number)
   return rows.length;
 }
 
+const PAST_EVERY_SECONDS = 1800;
+const RUN_SECONDS = 120;
+
 export async function fillGaps(db: D1Database, now: number): Promise<number> {
-  const gaps = await db.prepare("SELECT id FROM markets WHERE price IS NULL OR (source IS NOT NULL AND source != 'exchange')").all<{ id: string }>();
+  const gaps = await db.prepare("SELECT id, spark FROM markets WHERE price IS NULL OR (source IS NOT NULL AND source != 'exchange')").all<{ id: string; spark: string }>();
   if (!gaps.results.length) return 0;
-  const references = await referencesFor(new Set(gaps.results.map((row) => row.id)), now);
-  const fill = db.prepare("UPDATE markets SET price = ?, source = ?, change_7d = ?, spark = ?, priced_at = ? WHERE id = ? AND (price IS NULL OR (source IS NOT NULL AND source != 'exchange'))");
+  const withPast = now % PAST_EVERY_SECONDS < RUN_SECONDS || gaps.results.some((row) => row.spark === "[]");
+  const references = await referencesFor(new Set(gaps.results.map((row) => row.id)), now, withPast);
+  const fill = db.prepare(
+    "UPDATE markets SET price = ?1, source = ?2, change_7d = COALESCE(?3, change_7d), spark = CASE WHEN ?4 = '[]' THEN spark ELSE ?4 END, priced_at = ?5 "
+    + "WHERE id = ?6 AND (price IS NULL OR (source IS NOT NULL AND source != 'exchange'))"
+  );
   if (references.length) await db.batch(references.map((found) => fill.bind(found.price, found.source, found.change7d, JSON.stringify(found.spark), now, found.id)));
   return references.length;
 }

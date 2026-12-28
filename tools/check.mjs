@@ -18,7 +18,7 @@ import { project, sampled } from '../app/lib/estimate.ts';
 import { after, calendarLink, isDue, readPlans, settled } from '../app/lib/plans.ts';
 import { classify } from '../api/src/lib/chain.ts';
 import { LISTED, marketId, summarize } from '../api/src/lib/markets.ts';
-import { bondReferences, peggedReferences, perpReferences, stockReferences, thinned } from '../api/src/lib/references.ts';
+import { bondReferences, dollarsPast, peggedReferences, perpReferences, stockReferences, thinned, trend } from '../api/src/lib/references.ts';
 import stockOrder from './fixtures/sodax-order.json' with { type: 'json' };
 
 const shelfIds = new Set(SHELVES.map((shelf) => shelf.id));
@@ -357,11 +357,21 @@ assert.deepEqual(eurob.map((bond) => bond.id), [idOf('EUROB'), idOf('USTRY')], '
 assert.ok(Math.abs(eurob[0].price - 1.035511 * 1.07) < 1e-9 && eurob[0].source === 'issuer', 'local value times the dollar rate');
 assert.equal(eurob[1].price, 1.0849, 'a dollar bond needs no rate');
 const pegs = peggedReferences(fx);
-assert.deepEqual(pegs.find((peg) => peg.id === idOf('BENJI')), { id: idOf('BENJI'), price: 1, source: 'issuer', change7d: null, spark: [] }, 'one fund share is one dollar');
+assert.deepEqual(pegs.find((peg) => peg.id === idOf('BENJI')), { id: idOf('BENJI'), price: 1, source: 'issuer', change7d: 0, spark: [1, 1] }, 'one fund share is one dollar, and its week is flat');
 assert.deepEqual([pegs.find((peg) => peg.id === idOf('GBPZ')).price, pegs.find((peg) => peg.id === idOf('GBPZ')).source], [1.28, 'reflector'], 'a pound token takes the pound rate');
 const marks = perpReferences([{ name: 'xyz:NVDA', markPx: '141.59' }, { name: 'xyz:SP500', markPx: '7401.9' }], ['NVDA', 'SPY']);
 assert.deepEqual(marks, [{ id: idOf('NVDA'), price: 141.59, source: 'tradexyz', change7d: null, spark: [] }], 'an index is not taken as the price of a fund');
 assert.equal(pegs.find((peg) => peg.id === idOf('ZARZ')), undefined, 'no rate, no price');
+assert.deepEqual(trend(undefined, 5), { spark: [], change7d: null }, 'no history, no trend');
+assert.deepEqual(trend([4, 0, 4.5], 5), { spark: [4, 4.5, 5], change7d: 0.25 }, 'a trend ends on the latest price and skips empty readings');
+const past = dollarsPast({ '2026-12-22': { EUR: 0.8, GBP: 0.5 }, '2026-12-21': { EUR: 1 } });
+assert.deepEqual([past.get('EUR'), past.get('GBP')], [[1, 1.25], [2]], 'daily rates become dollars per unit, oldest first');
+const pound = peggedReferences(fx, new Map([['GBP', [1.25, 1.26]]])).find((peg) => peg.id === idOf('GBPZ'));
+assert.deepEqual(pound.spark, [1.25, 1.26, 1.28], 'a pound token draws the pound over the week');
+const euroBond = bondReferences([{ symbol: 'EUROB', bondCurrency: 'EUR', tokenPriceDecimal: '2' }], fx, new Map([['EUR', [1, 1.05]]]))[0];
+assert.deepEqual(euroBond.spark, [2, 2.1, 2.14], 'a bond draws its currency over the week at today\'s local value');
+const traded = perpReferences([{ name: 'xyz:NVDA', markPx: '150' }], ['NVDA'], new Map([['NVDA', [120, 135]]]))[0];
+assert.deepEqual([traded.spark, traded.change7d], [[120, 135, 150], 0.25], 'a stock draws its closes on trade.xyz');
 
 console.log('offline checks passed for', ASSETS.length, 'assets');
 
