@@ -11,6 +11,6 @@ const LABEL: Record<FaucetState, string> = {
 };
 
 export function FaucetButton() {
-  const { wallet } = useSession();
-  return <Cta label={LABEL[wallet.faucet]} busy={wallet.faucet === "busy"} onPress={wallet.fund} />;
+  const { play } = useSession();
+  return <Cta label={LABEL[play.faucet]} busy={play.faucet === "busy"} onPress={play.fund} />;
 }
