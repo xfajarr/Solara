@@ -1,6 +1,7 @@
 import { Linking, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 import { formatTokens, inWords, locale } from "~/lib/format";
 import type { Asset, Source, SwapRoute } from "~/lib/stellar/types";
+import { BuyActions } from "@/components/BuyActions";
 import { Bone } from "@/components/Bone";
 import { Coin } from "@/components/Coin";
 import { Icon } from "@/components/Icon";
@@ -37,13 +38,12 @@ function Received({ asset, source, amount, route }: { asset: Asset; source: Sour
 }
 
 export function Answer({ asset }: { asset: Asset }) {
-  const { network, source, amount, amountTyped } = useSession();
+  const { network, testnet, source, amount, amountTyped } = useSession();
   const { width } = useWindowDimensions();
   const quote = useQuote({ network, source, target: asset, amount, typed: amountTyped });
   const received = quote.route && amount ? <Received asset={asset} source={source} amount={amount} route={quote.route} /> : null;
   const said = received || quote.status === "loading" ? { label: GET, words: "" } : describe(asset, source, amount, quote.status);
   const site = "https://" + asset.domain;
-  const issuerOnly = asset.access === "issuer";
 
   return (
     <View style={styles.card}>
@@ -58,20 +58,22 @@ export function Answer({ asset }: { asset: Asset }) {
         </View>
       </View>
       <View style={styles.foot}>
-        <Pressable accessibilityRole="link" onPress={() => Linking.openURL(site)} style={({ pressed }) => [styles.trust, pressed && styles.pressed]}>
-          <Icon name="verified" size={18} tint={color.good} />
-          <Txt size={14} weight="medium" numberOfLines={1} style={styles.domain}>Issued by {asset.domain.replace(/^www\./, "")}</Txt>
-        </Pressable>
+        {testnet ? (
+          <View style={styles.trust}>
+            <Icon name="verified" size={18} tint={color.good} />
+            <Txt size={14} weight="medium">Test token</Txt>
+          </View>
+        ) : (
+          <Pressable accessibilityRole="link" onPress={() => Linking.openURL(site)} style={({ pressed }) => [styles.trust, pressed && styles.pressed]}>
+            <Icon name="verified" size={18} tint={color.good} />
+            <Txt size={14} weight="medium" numberOfLines={1} style={styles.domain}>Issued by {asset.domain.replace(/^www\./, "")}</Txt>
+          </Pressable>
+        )}
         {quote.status === "error"
           ? <SmallButton label="Try again" strong onPress={quote.reload} />
           : quote.status !== "idle" && <SmallButton label="Refresh" onPress={quote.reload} />}
       </View>
-      <Pressable
-        accessibilityRole="button" accessibilityState={{ disabled: !issuerOnly }} disabled={!issuerOnly} onPress={() => Linking.openURL(site)}
-        style={({ pressed }) => [styles.cta, !issuerOnly && styles.off, pressed && styles.pressed]}
-      >
-        <Txt size={19} weight="medium" track={-0.02} tone={color.surface}>{issuerOnly ? "Go to the issuer" : "Wallet comes next"}</Txt>
-      </Pressable>
+      <BuyActions asset={asset} route={quote.route} onBought={quote.reload} />
     </View>
   );
 }
@@ -84,7 +86,5 @@ const styles = StyleSheet.create({
   foot: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
   trust: { flexShrink: 1, flexDirection: "row", alignItems: "center", gap: 6, minHeight: 36, paddingLeft: 9, paddingRight: 12, borderRadius: radius.full, backgroundColor: color.tint },
   domain: { flexShrink: 1 },
-  cta: { minHeight: 60, alignItems: "center", justifyContent: "center", borderRadius: radius.full, backgroundColor: color.ink },
-  off: { opacity: 0.45 },
   pressed: { opacity: 0.7 }
 });
