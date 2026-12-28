@@ -1,8 +1,7 @@
-import { router, useLocalSearchParams } from "expo-router";
+import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { StyleSheet, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { capitalized } from "~/lib/format";
-import { ASSETS } from "~/lib/stellar/catalog";
 import { Answer } from "@/components/Answer";
 import { Ask } from "@/components/Ask";
 import { Coin } from "@/components/Coin";
@@ -11,17 +10,19 @@ import { Screen } from "@/components/Screen";
 import { SmallButton } from "@/components/SmallButton";
 import { Title } from "@/components/Title";
 import { Txt } from "@/components/Txt";
+import { assetPath } from "@/lib/paths";
 import { useSession } from "@/session";
 import { color, GUTTER } from "@/theme";
 
 export default function AssetScreen() {
   const { code } = useLocalSearchParams<{ code: string }>();
-  const { mode } = useSession();
+  const { mode, catalog, testnet } = useSession();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const asset = ASSETS.find((listed) => listed.code.toLowerCase() === code.toLowerCase());
+  const asset = catalog.assets.find((listed) => listed.code.toLowerCase() === code.toLowerCase());
   const leave = () => (router.canGoBack() ? router.back() : router.replace("/"));
 
+  if (!asset && testnet) return <Redirect href={assetPath(catalog.assets[0])} />;
   return (
     <Screen bottomSpace={insets.bottom}>
       <SmallButton icon="back" label={mode === "pro" ? "Explore" : "Buy"} onPress={leave} />
@@ -34,7 +35,7 @@ export default function AssetScreen() {
               <Txt size={15} tone={color.muted}>{asset.name}, {asset.code}</Txt>
             </View>
           </View>
-          <MarketPanel asset={asset} width={width - GUTTER * 2} />
+          {!testnet && <MarketPanel asset={asset} width={width - GUTTER * 2} />}
           <Ask fixed />
           <Answer asset={asset} />
         </>

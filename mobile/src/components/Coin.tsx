@@ -22,10 +22,11 @@ export function Coin({ of, size }: { of: Asset | Source; size: number }) {
       </View>
     );
   }
-  return <Image source={WEB_ORIGIN + "/" + of.icon} style={[box, styles.art]} contentFit="contain" transition={150} accessible={false} onError={() => setBrokenIcon(of.icon)} />;
+  return <Image source={WEB_ORIGIN + "/" + of.icon} style={[box, of.art ? styles.art : styles.round]} contentFit={of.art ? "contain" : "cover"} transition={150} accessible={false} onError={() => setBrokenIcon(of.icon)} />;
 }
 
 const styles = StyleSheet.create({
   art: { transform: [{ scale: ART_SCALE }] },
+  round: { borderRadius: 999 },
   fallback: { borderRadius: 999, alignItems: "center", justifyContent: "center" }
 });

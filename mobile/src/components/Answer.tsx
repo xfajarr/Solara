@@ -37,9 +37,9 @@ function Received({ asset, source, amount, route }: { asset: Asset; source: Sour
 }
 
 export function Answer({ asset }: { asset: Asset }) {
-  const { source, amount, amountTyped } = useSession();
+  const { network, source, amount, amountTyped } = useSession();
   const { width } = useWindowDimensions();
-  const quote = useQuote({ source, target: asset, amount, typed: amountTyped });
+  const quote = useQuote({ network, source, target: asset, amount, typed: amountTyped });
   const received = quote.route && amount ? <Received asset={asset} source={source} amount={amount} route={quote.route} /> : null;
   const said = received || quote.status === "loading" ? { label: GET, words: "" } : describe(asset, source, amount, quote.status);
   const site = "https://" + asset.domain;

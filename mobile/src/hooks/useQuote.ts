@@ -1,22 +1,21 @@
 import { bestRoute, quoteOne } from "~/lib/stellar/quotes";
-import type { Asset, Source, SwapRoute } from "~/lib/stellar/types";
-import { NETWORK } from "@/config";
+import type { Asset, Network, Source, SwapRoute } from "~/lib/stellar/types";
 import { useRemote } from "@/hooks/useRemote";
 import { loadOffers } from "@/lib/offers";
 
-type Request = { source: Source; target: Asset; amount: string | null; typed: boolean };
+type Request = { network: Network; source: Source; target: Asset; amount: string | null; typed: boolean };
 
 export type Quote = { status: "idle" | "loading" | "ready" | "empty" | "error"; route: SwapRoute | null; reload: () => void };
 
 const TYPING_PAUSE_MS = 400;
 
-export function useQuote({ source, target, amount, typed }: Request): Quote {
+export function useQuote({ network, source, target, amount, typed }: Request): Quote {
   const swappable = amount !== null && target.id !== source.id && target.access !== "issuer";
-  const key = swappable ? [source.id, target.id, amount].join("|") : null;
+  const key = swappable ? [network.id, source.id, target.id, amount].join("|") : null;
   const pauseMs = typed ? TYPING_PAUSE_MS : 0;
 
-  const classic = useRemote(target.access === "quote" ? key : null, (signal) => quoteOne(NETWORK, source, target, amount as string, signal), { pauseMs });
-  const offers = useRemote(key, (signal) => loadOffers(source, target, amount as string, signal), { pauseMs });
+  const classic = useRemote(target.access === "quote" ? key : null, (signal) => quoteOne(network, source, target, amount as string, signal), { pauseMs });
+  const offers = useRemote(network.id === "public" ? key : null, (signal) => loadOffers(network, source, target, amount as string, signal), { pauseMs });
 
   const route = bestRoute(classic.status === "ready" ? classic.data ?? null : null, offers.status === "ready" ? offers.data ?? [] : []);
   const statuses = [classic.status, offers.status];

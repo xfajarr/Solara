@@ -37,7 +37,8 @@ export const shelfColor: Record<string, Shades> = {
   dollars: { art: ["#e2eff7", "#cde2ef"], coin: "#2b6a8a" },
   stocks: { art: ["#e9eafc", "#d5d8f6"], coin: "#3f4baf" },
   metals: { art: ["#fdf2d4", "#f6e0a6"], coin: "#b58a25" },
-  currencies: { art: ["#f9e6ee", "#f1d0de"], coin: "#b0527a" }
+  currencies: { art: ["#f9e6ee", "#f1d0de"], coin: "#b0527a" },
+  test: { art: ["#fdf2d4", "#f6e0a6"], coin: "#17130e" }
 };
 
 export const fluid = (width: number, share: number, least: number, most: number) => Math.min(most, Math.max(least, width * share));

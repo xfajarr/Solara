@@ -1,20 +1,30 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { loadMarkets } from "~/lib/markets";
 import type { Market } from "~/lib/markets";
 import { parseAmount } from "~/lib/stellar/amounts";
-import { ASSETS, SOURCES } from "~/lib/stellar/catalog";
-import type { Asset, Source } from "~/lib/stellar/types";
+import { catalogFor } from "~/lib/stellar/catalog";
+import { NETWORKS } from "~/lib/stellar/networks";
+import type { Asset, Catalog, Network, NetworkId, Source } from "~/lib/stellar/types";
 import { API_ORIGIN } from "@/config";
+import { usePlayWallet } from "@/hooks/usePlayWallet";
+import type { PlayWallet } from "@/hooks/usePlayWallet";
 import { useRemote } from "@/hooks/useRemote";
 import type { Remote } from "@/hooks/useRemote";
+import { reopenPlayWallet } from "@/lib/playWallet";
 
 export type Mode = "lite" | "pro";
+
+type Launch = { mode: Mode; address: string | null };
 
 type Session = {
   mode: Mode;
   setMode: (mode: Mode) => void;
+  network: Network;
+  testnet: boolean;
+  switchNetwork: (next: NetworkId) => void;
+  catalog: Catalog;
   markets: Remote<Map<string, Market>>;
   selected: Asset;
   select: (id: string) => void;
@@ -24,10 +34,11 @@ type Session = {
   amount: string | null;
   amountTyped: boolean;
   setAmountText: (text: string, typed?: boolean) => void;
+  wallet: PlayWallet;
 };
 
 const MODE_KEY = "solara.mode";
-const START_AMOUNT = "100";
+const START_AMOUNT: Record<NetworkId, string> = { public: "100", testnet: "25" };
 
 const SessionContext = createContext<Session | null>(null);
 
@@ -37,36 +48,68 @@ export function useSession(): Session {
   return session;
 }
 
+async function readLaunch(): Promise<Launch> {
+  const [mode, address] = await Promise.all([AsyncStorage.getItem(MODE_KEY).catch(() => null), reopenPlayWallet().catch(() => null)]);
+  return { mode: mode === "pro" ? "pro" : "lite", address };
+}
+
 export function SessionProvider({ children }: { children: ReactNode }) {
-  const [mode, setModeState] = useState<Mode | null>(null);
-  const [selectedId, select] = useState(ASSETS[0].id);
-  const [sourceId, pickSource] = useState(SOURCES[0].id);
-  const [amountInput, setAmountInput] = useState({ text: START_AMOUNT, typed: false });
-  const markets = useRemote("markets", (signal) => loadMarkets(API_ORIGIN, signal));
+  const [launch, setLaunch] = useState<Launch | null>(null);
 
   useEffect(() => {
-    AsyncStorage.getItem(MODE_KEY).then((saved) => setModeState(saved === "pro" ? "pro" : "lite"), () => setModeState("lite"));
+    readLaunch().then(setLaunch);
   }, []);
 
-  if (mode === null) return null;
+  return launch && <LaunchedSession launch={launch}>{children}</LaunchedSession>;
+}
+
+function LaunchedSession({ launch, children }: { launch: Launch; children: ReactNode }) {
+  const firstNetwork: NetworkId = launch.address ? "testnet" : "public";
+  const [mode, setModeState] = useState(launch.mode);
+  const [networkId, setNetworkId] = useState(firstNetwork);
+  const [selectedId, select] = useState("");
+  const [sourceId, pickSource] = useState("");
+  const [amountInput, setAmountInput] = useState({ text: START_AMOUNT[firstNetwork], typed: false });
+  const markets = useRemote("markets", (signal) => loadMarkets(API_ORIGIN, signal));
+  const wallet = usePlayWallet(launch.address);
+  const catalog = useMemo(() => catalogFor(networkId), [networkId]);
 
   const setMode = (next: Mode) => {
     setModeState(next);
     AsyncStorage.setItem(MODE_KEY, next).catch(() => undefined);
   };
 
+  const switchNetwork = (next: NetworkId) => {
+    if (next === networkId) return;
+    if (next === "public") wallet.close();
+    setNetworkId(next);
+    select("");
+    pickSource("");
+    setAmountInput({ text: START_AMOUNT[next], typed: false });
+  };
+
+  const start = () => {
+    switchNetwork("testnet");
+    return wallet.start();
+  };
+
   const session: Session = {
     mode,
     setMode,
+    network: NETWORKS[networkId],
+    testnet: networkId === "testnet",
+    switchNetwork,
+    catalog,
     markets,
-    selected: ASSETS.find((asset) => asset.id === selectedId) ?? ASSETS[0],
+    selected: catalog.assets.find((asset) => asset.id === selectedId) ?? catalog.assets[0],
     select,
-    source: SOURCES.find((source) => source.id === sourceId) ?? SOURCES[0],
+    source: catalog.sources.find((source) => source.id === sourceId) ?? catalog.sources[0],
     pickSource,
     amountText: amountInput.text,
     amount: parseAmount(amountInput.text),
     amountTyped: amountInput.typed,
-    setAmountText: (text, typed = false) => setAmountInput({ text, typed })
+    setAmountText: (text, typed = false) => setAmountInput({ text, typed }),
+    wallet: { ...wallet, start }
   };
 
   return <SessionContext.Provider value={session}>{children}</SessionContext.Provider>;
