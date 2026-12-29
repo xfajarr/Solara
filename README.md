@@ -38,7 +38,7 @@ You get a receipt on Stellar Expert, and the asset shows up in Holdings.
 
 ## Android app
 
-**[Download Solara-0.2.1.apk](https://github.com/xfajarr/Solara/releases/download/mobile-v0.2.1/Solara-0.2.1.apk)** (46 MB, Android 7 or later, arm64). [Release notes](https://github.com/xfajarr/Solara/releases/tag/mobile-v0.2.1).
+**[Download Solara-0.3.0.apk](https://github.com/xfajarr/Solara/releases/download/mobile-v0.3.0/Solara-0.3.0.apk)** (46 MB, Android 7 or later, arm64). [Release notes](https://github.com/xfajarr/Solara/releases/tag/mobile-v0.3.0).
 
 - Sign in with Google or an email code. Privy holds the Stellar key, so there is no secret key to write down.
 - Buy bonds, yield dollars, metals and currencies on mainnet through the Stellar exchange, or with play money on testnet.
