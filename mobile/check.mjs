@@ -7,6 +7,7 @@ import { EARN_MAX_FEE, callFor } from "../app/lib/stellar/earn.ts";
 import { NETWORKS } from "../app/lib/stellar/networks.ts";
 import { venuesFor } from "../app/lib/stellar/venues.ts";
 import { assertSecureRandom } from "./src/lib/secureRandom.ts";
+import { attachSignature } from "./src/lib/attachSignature.ts";
 import { TRUST_MAX_FEE, signingProblem } from "./src/lib/signingRule.ts";
 
 const mainnet = NETWORKS.public;
@@ -117,6 +118,23 @@ for (const venue of [pool, vault]) {
   accepted("a withdrawal from a " + venue.kind, moveXdr(withdrawal), back);
   refused("a withdrawal that takes money", /other than your deposit/, moveXdr(withdrawal, { moves }), back);
 }
+
+const signer = Keypair.random();
+const unsigned = build([swap()], { source: signer.publicKey() });
+const hexSignature = (key, transaction) => "0x" + Buffer.from(key.sign(transaction.hash())).toString("hex");
+const attach = (signature) => attachSignature({ xdr: unsigned.toXdr(), passphrase, address: signer.publicKey(), signature });
+const good = hexSignature(signer, unsigned);
+
+const signed = TransactionBuilder.fromXdr(attach(good), passphrase);
+assert.equal(signed.signatures.length, 1, "one signature is attached");
+assert.deepEqual(Buffer.from(signed.hash()), Buffer.from(unsigned.hash()), "the transaction stays the same");
+assert.ok(signer.verify(unsigned.hash(), signed.signatures[0].signature), "the attached signature is valid");
+const mismatched = (name, signature) => assert.throws(() => attach(signature), /signature that does not match/, name);
+mismatched("a signature from another key", hexSignature(Keypair.random(), unsigned));
+mismatched("a 63-byte signature", good.slice(0, -2));
+mismatched("a 65-byte signature", good + "00");
+mismatched("a signature without the 0x prefix", good.slice(2));
+mismatched("a signature for another transaction", hexSignature(signer, build([swap({ sendAmount: "2" })], { source: signer.publicKey() })));
 
 assert.doesNotThrow(assertSecureRandom);
 const realCrypto = Object.getOwnPropertyDescriptor(globalThis, "crypto");
