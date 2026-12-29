@@ -11,6 +11,6 @@ export async function loadOffers({ network, source, target, amount }: OfferReque
     signal,
     body: JSON.stringify({ network: network.id, sell: leg(source), buy: leg(target), amount })
   });
-  if (!response.ok) return [];
+  if (!response.ok) throw new Error("Offers responded " + response.status);
   return ((await response.json()) as { offers: Offer[] }).offers;
 }

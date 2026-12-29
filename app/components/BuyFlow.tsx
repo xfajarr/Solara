@@ -42,9 +42,9 @@ const NO_STOCKS: Record<Exclude<StockAccess, "open">, string> = {
   off: "Stock buying is not set up on this server."
 };
 
-type Market = { quotes: Quotes; hasRoute: boolean; searching: boolean; stocks: StockAccess };
+type Market = { quotes: Quotes; hasRoute: boolean; searching: boolean; unreached: boolean; stocks: StockAccess };
 
-function describe(selected: Asset | undefined, source: Source, amount: string | null, { quotes, hasRoute, searching, stocks }: Market): Answer {
+function describe(selected: Asset | undefined, source: Source, amount: string | null, { quotes, hasRoute, searching, unreached, stocks }: Market): Answer {
   if (!selected) return { ...ANSWER, label: "Testnet is not set up", words: "No test token yet", rateLine: "Run pnpm testnet to create one." };
   if (selected.id === source.id) return { ...ANSWER, label: "Nothing to swap", words: "You already have " + selected.code };
   if (selected.access === "issuer") return { ...ANSWER, label: "Sold by the issuer only", words: selected.code, handoff: { label: "Go to the issuer", url: "https://" + selected.domain } };
@@ -52,6 +52,7 @@ function describe(selected: Asset | undefined, source: Source, amount: string | 
   if (!amount) return { ...ANSWER, words: "—", rateLine: "Type an amount above zero.", problem: true };
   if (quotes.status === "error") return { ...ANSWER, words: "—", rateLine: "Couldn't reach the Stellar network. Tap refresh.", problem: true };
   if (quotes.status !== "ready" || (!hasRoute && searching)) return { ...ANSWER, show: "loading" };
+  if (!hasRoute && unreached) return { ...ANSWER, words: "—", rateLine: "Couldn't get a price. Tap refresh.", problem: true };
   if (!hasRoute) return { ...ANSWER, label: "Not available at this amount", words: "No sellers right now", rateLine: "Try a smaller amount or pick something else." };
   return { ...ANSWER, show: "amount" };
 }
@@ -84,7 +85,7 @@ export function BuyFlow({ fixed = false }: { fixed?: boolean }) {
 
   const stock = selected?.access === "venue";
   const swappable = Boolean(selected && selected.id !== source.id && (stock ? config.stocks === "open" : selected.access === "quote"));
-  const { offers, pending: searching } = useOffers({ enabled: swappable, network, source, target: selected, amount, refreshKey });
+  const { offers, pending: searching, failed: unreached } = useOffers({ enabled: swappable, network, source, target: selected, amount, refreshKey });
   const history = usePriceHistory({ horizon: network.horizon, asset: selected, source, resolution: "hour", enabled: swappable });
   const classic = selected && !stock ? quotes.routes.get(selected.id) || null : null;
   const route = bestRoute(classic, offers);
@@ -107,7 +108,7 @@ export function BuyFlow({ fixed = false }: { fixed?: boolean }) {
     }))
   ];
 
-  const noSellers = swappable && Boolean(amount) && quotes.status === "ready" && !route && !searching;
+  const noSellers = swappable && Boolean(amount) && quotes.status === "ready" && !route && !searching && !unreached;
   const offer = swappable && Boolean(amount) && quotes.status !== "error" && !noSellers;
 
   const plan = usePlan({ account: wallet.account, source, target: selected, amount, route: swappable ? route : null });
@@ -122,7 +123,7 @@ export function BuyFlow({ fixed = false }: { fixed?: boolean }) {
     }
   });
 
-  const answer = describe(selected, source, amount, { quotes, hasRoute: Boolean(route), searching, stocks: config.stocks });
+  const answer = describe(selected, source, amount, { quotes, hasRoute: Boolean(route), searching, unreached, stocks: config.stocks });
   const quoted = answer.show === "amount" && selected && route && price ? { route, price, text: formatTokens(route.out, source.dollar ? price : null, locale()) } : null;
   const each = !price ? null : !source.dollar ? formatTokens(price, null, locale()).text + " " + source.code : issuerPrice ? formatMoney(price, "USD", locale()) : formatPrice(price, locale()).text;
 
