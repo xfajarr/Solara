@@ -16,8 +16,9 @@ async function readStart(): Promise<Start> {
 
 export function Opening() {
   const [start, setStart] = useState<Start | null>(null);
-  const [stage, setStage] = useState<"splash" | "intro" | "gone">("splash");
+  const [stage, setStage] = useState<"splash" | "reveal" | "intro" | "gone">("splash");
   const veil = useRef(new Animated.Value(1)).current;
+  const cover = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
     readStart().then(setStart);
@@ -25,6 +26,10 @@ export function Opening() {
 
   const leave = () => {
     Animated.timing(veil, { toValue: 0, duration: LEAVE_MS, useNativeDriver: true }).start(() => setStage("gone"));
+  };
+  const reveal = () => {
+    setStage("reveal");
+    Animated.timing(cover, { toValue: 0, duration: LEAVE_MS, useNativeDriver: true }).start(() => setStage("intro"));
   };
   const finishIntro = () => {
     markIntroSeen();
@@ -34,8 +39,12 @@ export function Opening() {
   if (stage === "gone") return null;
   return (
     <Animated.View accessibilityViewIsModal needsOffscreenAlphaCompositing style={[StyleSheet.absoluteFill, styles.veil, { opacity: veil }]}>
-      {start && stage === "splash" && <Splash still={start.still} clears={!start.seen} onDone={start.seen ? leave : () => setStage("intro")} />}
-      {start && stage === "intro" && <Intro still={start.still} onDone={finishIntro} />}
+      {start && !start.seen && <Intro live={stage !== "splash"} still={start.still} onDone={finishIntro} />}
+      {start && stage !== "intro" && (
+        <Animated.View needsOffscreenAlphaCompositing style={[StyleSheet.absoluteFill, styles.veil, { opacity: cover }]}>
+          <Splash still={start.still} onDone={start.seen ? leave : reveal} />
+        </Animated.View>
+      )}
     </Animated.View>
   );
 }
