@@ -50,8 +50,9 @@ export function summarize(ref: AssetRef, buckets: DayBucket[], supply: Supply | 
   };
 }
 
-async function get<T>(path: string): Promise<T> {
+async function get<T>(path: string): Promise<T | null> {
   const response = await horizonGet("public", path);
+  if (response.status === 404) return null;
   if (!response.ok) throw new Error("Horizon responded " + response.status);
   return (await response.json()) as T;
 }
@@ -60,9 +61,9 @@ export async function loadMarket(ref: AssetRef, now: number): Promise<Listed> {
   const trades = marketId(ref) === marketId(DOLLAR)
     ? Promise.resolve([])
     : get<{ _embedded: { records: DayBucket[] } }>("/trade_aggregations?" + side("base", ref) + "&" + side("counter", DOLLAR) + "&resolution=" + DAY * 1000 + "&limit=" + WEEK_BUCKETS + "&order=desc")
-      .then((body) => body._embedded.records);
+      .then((body) => body?._embedded.records ?? []);
   const supply = ref.issuer
-    ? get<{ _embedded: { records: Supply[] } }>("/assets?asset_code=" + ref.code + "&asset_issuer=" + ref.issuer).then((body) => body._embedded.records[0] || null)
+    ? get<{ _embedded: { records: Supply[] } }>("/assets?asset_code=" + ref.code + "&asset_issuer=" + ref.issuer).then((body) => body?._embedded.records[0] || null)
     : Promise.resolve(null);
   return summarize(ref, await trades, await supply, now);
 }
