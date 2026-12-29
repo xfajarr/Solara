@@ -6,7 +6,6 @@ import { ASSETS, SOURCES } from "../app/lib/stellar/catalog.ts";
 import { EARN_MAX_FEE, callFor } from "../app/lib/stellar/earn.ts";
 import { NETWORKS } from "../app/lib/stellar/networks.ts";
 import { venuesFor } from "../app/lib/stellar/venues.ts";
-import { assertSecureRandom } from "./src/lib/secureRandom.ts";
 import { attachSignature } from "./src/lib/attachSignature.ts";
 import { TRUST_MAX_FEE, signingProblem } from "./src/lib/signingRule.ts";
 
@@ -136,13 +135,4 @@ mismatched("a 65-byte signature", good + "00");
 mismatched("a signature without the 0x prefix", good.slice(2));
 mismatched("a signature for another transaction", hexSignature(signer, build([swap({ sendAmount: "2" })], { source: signer.publicKey() })));
 
-assert.doesNotThrow(assertSecureRandom);
-const realCrypto = Object.getOwnPropertyDescriptor(globalThis, "crypto");
-const withCrypto = (value) => Object.defineProperty(globalThis, "crypto", { configurable: true, value });
-for (const broken of [undefined, {}, { getRandomValues: (bytes) => bytes }, { getRandomValues: (bytes) => bytes.fill(7) }]) {
-  withCrypto(broken);
-  assert.throws(assertSecureRandom, /no secure random source/);
-}
-Object.defineProperty(globalThis, "crypto", realCrypto);
-
-console.log("Signing rule and random source: all checks passed");
+console.log("Signing rule and wallet signature: all checks passed");

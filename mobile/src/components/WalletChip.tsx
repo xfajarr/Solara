@@ -5,11 +5,11 @@ import { useSession } from "@/session";
 import { color, radius, shadow } from "@/theme";
 
 export function WalletChip() {
-  const { testnet, device } = useSession();
-  if (testnet || !device.address) return null;
+  const { testnet, privy } = useSession();
+  if (testnet || !privy.address) return null;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={"Wallet " + shortAddress(device.address)} hitSlop={4} onPress={() => device.show("home")} style={({ pressed }) => [styles.chip, pressed && styles.pressed]}>
-      <Txt size={13} weight="medium">{shortAddress(device.address)}</Txt>
+    <Pressable accessibilityRole="button" accessibilityLabel={"Wallet " + shortAddress(privy.address)} hitSlop={4} onPress={() => privy.show("home")} style={({ pressed }) => [styles.chip, pressed && styles.pressed]}>
+      <Txt size={13} weight="medium">{shortAddress(privy.address)}</Txt>
     </Pressable>
   );
 }

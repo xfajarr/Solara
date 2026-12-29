@@ -10,7 +10,7 @@ import { useSession } from "@/session";
 import { color, radius } from "@/theme";
 
 export function WalletHome({ address }: { address: string }) {
-  const { device } = useSession();
+  const { privy } = useSession();
   const [locked, setLocked] = useState(true);
 
   useEffect(() => {
@@ -21,13 +21,13 @@ export function WalletHome({ address }: { address: string }) {
     <View style={styles.body}>
       <View style={styles.address}>
         <KeyText text={address} />
-        {device.status === "ready" && <CopyButton label="Copy" text={address} />}
+        <CopyButton label="Copy" text={address} />
       </View>
       {!locked && <Txt size={15} weight="medium" tone={color.bad}>Set a screen lock to protect this wallet</Txt>}
-      {device.status === "ready" ? <Cta label="Receive" onPress={() => device.show("receive")} /> : <Cta label="Save your key" onPress={() => device.show("backup")} />}
+      <Cta label="Receive" onPress={() => privy.show("receive")} />
+      {privy.problem ? <Txt size={15} tone={color.bad} accessibilityRole="alert">{privy.problem}</Txt> : null}
       <View style={styles.row}>
-        <SmallButton label="Back up key" onPress={() => device.show("backup")} />
-        <SmallButton label="Remove" onPress={() => device.show("remove")} />
+        <SmallButton label={privy.busy ? "Signing out…" : "Sign out"} onPress={privy.logout} />
       </View>
     </View>
   );
@@ -36,5 +36,5 @@ export function WalletHome({ address }: { address: string }) {
 const styles = StyleSheet.create({
   body: { gap: 16, paddingHorizontal: 8, paddingBottom: 8 },
   address: { gap: 12, padding: 18, borderRadius: radius.tile, backgroundColor: color.tint },
-  row: { flexDirection: "row", justifyContent: "center", gap: 10 }
+  row: { flexDirection: "row", justifyContent: "center" }
 });

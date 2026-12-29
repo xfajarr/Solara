@@ -11,8 +11,8 @@ import { color } from "@/theme";
 const QR_SIZE = 220;
 
 export function ReceiveAddress({ address, onAddUsdc }: { address: string; onAddUsdc: () => void }) {
-  const { device } = useSession();
-  const account = device.status === "ready" ? device.account.data : undefined;
+  const { privy } = useSession();
+  const account = privy.account.data;
   return (
     <ScrollView style={styles.scroll} contentContainerStyle={styles.body}>
       <View accessibilityRole="image" accessibilityLabel="Address as a QR code" style={styles.code}>
@@ -20,7 +20,7 @@ export function ReceiveAddress({ address, onAddUsdc }: { address: string; onAddU
       </View>
       <KeyText text={address} centred />
       <View><CopyButton label="Copy address" text={address} /></View>
-      {device.account.data === null && <Txt size={15} weight="medium" style={styles.note}>Send XLM to start. Stellar needs 1 XLM to open an account.</Txt>}
+      {account === null && <Txt size={15} weight="medium" style={styles.note}>Send XLM to start. Stellar needs 1 XLM to open an account.</Txt>}
       {account && !holdsUsdc(account) && (
         <View style={styles.usdc}>
           <Txt size={15} weight="medium" style={styles.note}>Stellar sets aside 0.5 XLM to hold USDC.</Txt>

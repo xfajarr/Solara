@@ -8,13 +8,12 @@ import { catalogFor } from "~/lib/stellar/catalog";
 import { NETWORKS } from "~/lib/stellar/networks";
 import type { Account, Asset, Catalog, Network, NetworkId, Source } from "~/lib/stellar/types";
 import { API_ORIGIN } from "@/config";
-import { useDeviceWallet } from "@/hooks/useDeviceWallet";
-import type { DeviceWallet } from "@/hooks/useDeviceWallet";
 import { usePlayWallet } from "@/hooks/usePlayWallet";
 import type { PlayWallet } from "@/hooks/usePlayWallet";
+import { usePrivyWallet } from "@/hooks/usePrivyWallet";
+import type { PrivyWallet } from "@/hooks/usePrivyWallet";
 import { useRemote } from "@/hooks/useRemote";
 import type { Remote } from "@/hooks/useRemote";
-import { signWithDeviceWallet } from "@/lib/deviceWallet";
 import { reopenPlayWallet, signWithPlayWallet } from "@/lib/playWallet";
 import type { Intent } from "@/lib/signingRule";
 
@@ -43,7 +42,7 @@ type Session = {
   amountTyped: boolean;
   setAmountText: (text: string, typed?: boolean) => void;
   play: PlayWallet;
-  device: DeviceWallet;
+  privy: PrivyWallet;
   wallet: Wallet;
 };
 
@@ -83,7 +82,7 @@ function LaunchedSession({ launch, children }: { launch: Launch; children: React
   const [amountInput, setAmountInput] = useState({ text: START_AMOUNT[firstNetwork], typed: false });
   const markets = useRemote("markets", (signal) => loadMarkets(API_ORIGIN, signal));
   const play = usePlayWallet(launch.address);
-  const device = useDeviceWallet();
+  const privy = usePrivyWallet();
   const catalog = useMemo(() => catalogFor(networkId), [networkId]);
 
   const setMode = (next: Mode) => {
@@ -106,15 +105,15 @@ function LaunchedSession({ launch, children }: { launch: Launch; children: React
     return play.start();
   };
 
-  const { passphrase } = NETWORKS[networkId];
+  const network = NETWORKS[networkId];
   const wallet: Wallet = networkId === "testnet"
-    ? { address: play.address, account: play.account, sign: async (xdr) => signWithPlayWallet(xdr, play.address ?? "", passphrase) }
-    : { address: device.status === "ready" ? device.address : null, account: device.account, sign: (xdr, intent) => signWithDeviceWallet(xdr, passphrase, intent) };
+    ? { address: play.address, account: play.account, sign: async (xdr) => signWithPlayWallet(xdr, play.address ?? "", network.passphrase) }
+    : { address: privy.address, account: privy.account, sign: (xdr, intent) => privy.sign(network, xdr, intent) };
 
   const session: Session = {
     mode,
     setMode,
-    network: NETWORKS[networkId],
+    network,
     testnet: networkId === "testnet",
     switchNetwork,
     catalog,
@@ -130,7 +129,7 @@ function LaunchedSession({ launch, children }: { launch: Launch; children: React
     amountTyped: amountInput.typed,
     setAmountText: (text, typed = false) => setAmountInput({ text, typed }),
     play: { ...play, start },
-    device,
+    privy,
     wallet
   };
 
