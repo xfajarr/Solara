@@ -16,7 +16,9 @@
         {
           "faceIDPermission": "Solara uses Face ID to protect your wallet."
         }
-      ]
+      ],
+      "expo-web-browser",
+      "react-native-quick-crypto"
     ],
     "icon": "./assets/icon.png",
     "android": {
