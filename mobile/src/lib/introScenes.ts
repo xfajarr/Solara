@@ -23,7 +23,7 @@ export const ASSETS_PIECES: Piece[] = [
 ];
 
 export const SENTENCE_BACK: Piece[] = [
-  { art: "bubble", size: 0.46, x: 0.26, y: 0.22, turn: -8, drift: -30, float: 6, delay: 0 }
+  { art: "bubble", size: 0.38, x: 0.22, y: 0.13, turn: -8, drift: -30, float: 6, delay: 0 }
 ];
 
 export const SENTENCE_FRONT: Piece[] = [
