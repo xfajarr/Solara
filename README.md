@@ -36,6 +36,16 @@ No wallet and no money needed.
 
 You get a receipt on Stellar Expert, and the asset shows up in Holdings.
 
+## Android app
+
+**[Download Solara-0.2.0.apk](https://github.com/xfajarr/Solara/releases/download/mobile-v0.2.0/Solara-0.2.0.apk)** (46 MB, Android 7 or later, arm64). [Release notes](https://github.com/xfajarr/Solara/releases/tag/mobile-v0.2.0).
+
+- Sign in with an email code. Privy holds the Stellar key, so there is no secret key to write down.
+- Buy bonds, yield dollars, metals and currencies on mainnet through the Stellar exchange, or with play money on testnet.
+- Earn and Holdings, on the same live data as the web app.
+
+The code is in [`mobile/`](mobile) (Expo, React Native). It shares `app/lib` with the web app.
+
 ## The problem
 
 Stellar carries tokenized government bonds, dollars that pay interest, gold and stock tokens. A person holding USDC has no single place to see which ones they can buy, what they would pay, and who issued them.
@@ -81,6 +91,7 @@ If you do not hold the asset yet, the trustline is added in the same transaction
 - Testnet mode buys a test token named SOLARA, because the real issuers are not on testnet.
 - Repeat buys are reminders. Nothing buys on its own.
 - Solara does not pay network fees for you, so the wallet needs a little XLM.
+- The Android app starts and quotes on a device, but sign-in and signing through Privy have not been run end to end on a phone yet. Stock tokens cannot be bought in it.
 - Not audited.
 
 ## Built on Stellar
