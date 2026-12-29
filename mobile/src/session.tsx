@@ -18,6 +18,7 @@ import { reopenPlayWallet, signWithPlayWallet } from "@/lib/playWallet";
 import type { Intent } from "@/lib/signingRule";
 
 export type Mode = "lite" | "pro";
+export type WalletView = "home" | "receive";
 
 export type Wallet = { address: string | null; account: Remote<Account | null>; sign: (xdr: string, intent: Intent) => Promise<string> };
 
@@ -44,6 +45,8 @@ type Session = {
   play: PlayWallet;
   privy: PrivyWallet;
   wallet: Wallet;
+  walletView: WalletView | null;
+  showWallet: (view: WalletView | null) => void;
 };
 
 const MODE_KEY = "solara.mode";
@@ -80,6 +83,7 @@ function LaunchedSession({ launch, children }: { launch: Launch; children: React
   const [sourceId, pickSource] = useState("");
   const [heldId, pickHeld] = useState("");
   const [amountInput, setAmountInput] = useState({ text: START_AMOUNT[firstNetwork], typed: false });
+  const [walletView, setWalletView] = useState<WalletView | null>(null);
   const markets = useRemote("markets", (signal) => loadMarkets(API_ORIGIN, signal));
   const play = usePlayWallet(launch.address);
   const privy = usePrivyWallet();
@@ -103,6 +107,12 @@ function LaunchedSession({ launch, children }: { launch: Launch; children: React
   const start = () => {
     switchNetwork("testnet");
     return play.start();
+  };
+
+  const showWallet = (next: WalletView | null) => {
+    if (next === null && walletView === "receive") privy.account.reload();
+    privy.clearProblem();
+    setWalletView(next);
   };
 
   const network = NETWORKS[networkId];
@@ -130,7 +140,9 @@ function LaunchedSession({ launch, children }: { launch: Launch; children: React
     setAmountText: (text, typed = false) => setAmountInput({ text, typed }),
     play: { ...play, start },
     privy,
-    wallet
+    wallet,
+    walletView,
+    showWallet
   };
 
   return <SessionContext.Provider value={session}>{children}</SessionContext.Provider>;

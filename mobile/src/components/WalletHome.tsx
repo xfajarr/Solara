@@ -9,8 +9,8 @@ import { hasDeviceLock } from "@/lib/deviceLock";
 import { useSession } from "@/session";
 import { color, radius } from "@/theme";
 
-export function WalletHome({ address }: { address: string }) {
-  const { privy } = useSession();
+function MainnetActions() {
+  const { privy, showWallet } = useSession();
   const [locked, setLocked] = useState(true);
 
   useEffect(() => {
@@ -18,23 +18,31 @@ export function WalletHome({ address }: { address: string }) {
   }, []);
 
   return (
-    <View style={styles.body}>
-      <View style={styles.address}>
-        <KeyText text={address} />
-        <CopyButton label="Copy" text={address} />
-      </View>
+    <>
       {!locked && <Txt size={15} weight="medium" tone={color.bad}>Set a screen lock to protect this wallet</Txt>}
-      <Cta label="Receive" onPress={() => privy.show("receive")} />
+      <Cta label="Receive" onPress={() => showWallet("receive")} />
       {privy.problem ? <Txt size={15} tone={color.bad} accessibilityRole="alert">{privy.problem}</Txt> : null}
       <View style={styles.row}>
         <SmallButton label={privy.busy ? "Signing out…" : "Sign out"} onPress={privy.logout} />
       </View>
-    </View>
+    </>
+  );
+}
+
+export function WalletHome({ address }: { address: string }) {
+  const { testnet } = useSession();
+  return (
+    <>
+      <View style={styles.address}>
+        <KeyText text={address} />
+        <CopyButton label="Copy" text={address} />
+      </View>
+      {!testnet && <MainnetActions />}
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  body: { gap: 16, paddingHorizontal: 8, paddingBottom: 8 },
   address: { gap: 12, padding: 18, borderRadius: radius.tile, backgroundColor: color.tint },
   row: { flexDirection: "row", justifyContent: "center" }
 });

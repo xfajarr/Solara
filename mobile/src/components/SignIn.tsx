@@ -38,7 +38,7 @@ export function SignIn() {
   return (
     <View style={styles.stack}>
       {privy.signedIn ? <Cta label={privy.busy ? "Opening your wallet…" : "Open wallet"} busy={privy.busy} onPress={privy.createWallet} /> : privy.sentTo ? <CodeStep /> : <EmailStep />}
-      {privy.problem && !privy.view ? <Txt size={15} tone={color.bad} accessibilityRole="alert">{privy.problem}</Txt> : null}
+      {privy.problem ? <Txt size={15} tone={color.bad} accessibilityRole="alert">{privy.problem}</Txt> : null}
       {privy.signedIn && !privy.busy && <TextButton label="Sign out" onPress={privy.logout} />}
     </View>
   );

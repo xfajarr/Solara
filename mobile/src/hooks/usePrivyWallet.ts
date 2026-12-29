@@ -16,8 +16,6 @@ import { noPrivyWallet } from "@/lib/noPrivyWallet";
 import { signingProblem } from "@/lib/signingRule";
 import type { Intent } from "@/lib/signingRule";
 
-export type WalletView = "home" | "receive";
-
 export type PrivyWallet = {
   status: "loading" | "error" | "none" | "ready";
   notice: string | null;
@@ -25,10 +23,9 @@ export type PrivyWallet = {
   sentTo: string | null;
   address: string | null;
   account: Remote<Account | null>;
-  view: WalletView | null;
   busy: boolean;
   problem: string;
-  show: (view: WalletView | null) => void;
+  clearProblem: () => void;
   reload: () => void;
   sendCode: (email: string) => Promise<void>;
   changeEmail: () => void;
@@ -53,7 +50,6 @@ function useConnectedWallet(): PrivyWallet {
   const { createWallet } = useCreateWallet();
   const { signRawHash } = useSignRawHash();
   const [sentTo, setSentTo] = useState<string | null>(null);
-  const [view, setView] = useState<WalletView | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
   const address = stellarAddress(user);
@@ -66,12 +62,6 @@ function useConnectedWallet(): PrivyWallet {
     });
     return () => watch.remove();
   }, [reloadAccount]);
-
-  const show = (next: WalletView | null) => {
-    if (next === null && view === "receive") reloadAccount();
-    setProblem("");
-    setView(next);
-  };
 
   const attempt = async (change: () => Promise<void>) => {
     if (busy) return;
@@ -110,10 +100,9 @@ function useConnectedWallet(): PrivyWallet {
     sentTo,
     address,
     account,
-    view,
     busy,
     problem,
-    show,
+    clearProblem: () => setProblem(""),
     reload: () => { refreshUser().catch(() => undefined); },
     sendCode: (email) => attempt(async () => {
       await orSay("Couldn't send the code", sendCode({ email }));
@@ -129,10 +118,7 @@ function useConnectedWallet(): PrivyWallet {
       await openOrSay(signed);
     }),
     createWallet: () => attempt(openOrSay),
-    logout: () => attempt(async () => {
-      await orSay("Couldn't sign out", logout());
-      setView(null);
-    }),
+    logout: () => attempt(() => orSay("Couldn't sign out", logout())),
     sign
   };
 }

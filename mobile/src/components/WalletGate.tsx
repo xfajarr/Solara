@@ -10,7 +10,7 @@ import { Txt } from "@/components/Txt";
 import { useSession } from "@/session";
 
 export function WalletGate({ children }: { children: (account: Account) => ReactNode }) {
-  const { testnet, wallet, privy } = useSession();
+  const { testnet, wallet, privy, showWallet } = useSession();
   const { address, account } = wallet;
   if (!address) {
     if (testnet) return <PlayWalletButton />;
@@ -26,7 +26,7 @@ export function WalletGate({ children }: { children: (account: Account) => React
     return (
       <View style={{ gap: 10 }}>
         <Txt size={15} weight="medium">Send XLM to start. Stellar needs 1 XLM to open an account.</Txt>
-        <Cta label="Receive" onPress={() => privy.show("receive")} />
+        <Cta label="Receive" onPress={() => showWallet("receive")} />
       </View>
     );
   }
