@@ -16,13 +16,15 @@ export default function RootLayout() {
   const [loaded, failed] = useFonts({ Figtree_400Regular, Figtree_500Medium, Figtree_600SemiBold });
   if (!loaded && !failed) return null;
   return (
-    <PrivyRoot>
-      <SessionProvider>
-        <StatusBar barStyle="dark-content" />
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.page } }} />
-        <WalletSheet />
-        <Opening />
-      </SessionProvider>
-    </PrivyRoot>
+    <>
+      <PrivyRoot>
+        <SessionProvider>
+          <StatusBar barStyle="dark-content" />
+          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.page } }} />
+          <WalletSheet />
+        </SessionProvider>
+      </PrivyRoot>
+      <Opening />
+    </>
   );
 }

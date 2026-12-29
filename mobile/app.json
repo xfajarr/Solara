@@ -3,7 +3,7 @@
     "name": "Solara",
     "slug": "solara",
     "scheme": "solara",
-    "version": "0.2.1",
+    "version": "0.3.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "backgroundColor": "#fffdf8",
@@ -23,7 +23,7 @@
     "icon": "./assets/icon.png",
     "android": {
       "package": "app.solara.mobile",
-      "versionCode": 3,
+      "versionCode": 4,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#241911"
