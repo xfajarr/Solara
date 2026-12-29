@@ -54,6 +54,12 @@ export function useSession(): Session {
   return session;
 }
 
+function relayed(network: Network, on: boolean): Network {
+  if (!on || network.id !== "public" || typeof window === "undefined" || window.location.protocol !== "https:") return network;
+  const { origin } = window.location;
+  return { ...network, horizon: origin + "/api/horizon", sorobanRpc: origin + "/api/rpc" };
+}
+
 export function SessionProvider({ config, children }: { config: AppConfig; children: ReactNode }) {
   const [networkId, setNetworkId] = useState<NetworkId>("public");
   const [selectedId, setSelectedId] = useState("");
@@ -82,7 +88,7 @@ export function SessionProvider({ config, children }: { config: AppConfig; child
     localStorage.setItem(MODE_KEY, next);
   };
 
-  const network = NETWORKS[networkId];
+  const network = useMemo(() => relayed(NETWORKS[networkId], config.relay), [networkId, config.relay]);
   const catalog = useMemo(() => catalogFor(networkId), [networkId]);
   const wallet = useWallet(network, config.walletConnectId);
 

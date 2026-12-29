@@ -1,11 +1,11 @@
 import { env } from "cloudflare:workers";
 
 type Limiter = { limit(options: { key: string }): Promise<{ success: boolean }> };
-type Settings = { SODAX_API_KEY?: string; WALLETCONNECT_PROJECT_ID?: string; API_ORIGIN?: string; QUOTE_LIMIT?: Limiter; STOCK_LIMIT?: Limiter };
+type Settings = { SODAX_API_KEY?: string; WALLETCONNECT_PROJECT_ID?: string; API_ORIGIN?: string; QUOTE_LIMIT?: Limiter; STOCK_LIMIT?: Limiter; RELAY_LIMIT?: Limiter; HORIZON_RPC_URL?: string; RPC_URL?: string };
 
 export type StockAccess = "open" | "restricted" | "off";
 
-export type AppConfig = { stocks: StockAccess; walletConnectId: string | null; api: string | null };
+export type AppConfig = { stocks: StockAccess; walletConnectId: string | null; api: string | null; relay: boolean };
 
 const NO_STOCK_TOKENS = new Set(["US", "CA", "GB", "CH", "CU", "BY", "IR", "KP", "RU", "SY", "UA", "SS", "SD", "MM", "VE"]);
 
@@ -24,5 +24,5 @@ export function stockAccess(request: Request): StockAccess {
 }
 
 export function appConfig(request: Request): AppConfig {
-  return { stocks: stockAccess(request), walletConnectId: settings().WALLETCONNECT_PROJECT_ID || null, api: settings().API_ORIGIN || null };
+  return { stocks: stockAccess(request), walletConnectId: settings().WALLETCONNECT_PROJECT_ID || null, api: settings().API_ORIGIN || null, relay: Boolean(settings().HORIZON_RPC_URL && settings().RPC_URL) };
 }
