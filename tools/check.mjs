@@ -373,6 +373,29 @@ assert.deepEqual(euroBond.spark, [2, 2.1, 2.14], 'a bond draws its currency over
 const traded = perpReferences([{ name: 'xyz:NVDA', markPx: '150' }], ['NVDA'], new Map([['NVDA', [120, 135]]]))[0];
 assert.deepEqual([traded.spark, traded.change7d], [[120, 135, 150], 0.25], 'a stock draws its closes on trade.xyz');
 
+{
+  const { firstUsable, unusable } = await import('../app/lib/stellar/upstream.ts');
+  const answer = (status) => new Response('{}', { status });
+  const asked = [];
+  const ask = (plan) => (base) => {
+    asked.push(base);
+    const next = plan[base];
+    return next === 'down' ? Promise.reject(new Error('down')) : Promise.resolve(answer(next));
+  };
+  const tried = async (bases, plan) => {
+    asked.length = 0;
+    const response = await firstUsable(bases, ask(plan));
+    return asked.join(' ') + ' -> ' + response.status;
+  };
+  assert.equal(await tried(['https://own/', 'https://open'], { 'https://own': 200, 'https://open': 200 }), 'https://own -> 200', 'the first address answers');
+  assert.equal(await tried(['https://own', 'https://open'], { 'https://own': 429, 'https://open': 200 }), 'https://own https://open -> 200', 'a busy address falls back');
+  assert.equal(await tried(['https://own', 'https://open'], { 'https://own': 503, 'https://open': 200 }), 'https://own https://open -> 200', 'a broken address falls back');
+  assert.equal(await tried(['https://own', 'https://open'], { 'https://own': 'down', 'https://open': 200 }), 'https://own https://open -> 200', 'an unreachable address falls back');
+  assert.equal(await tried(['https://own', 'https://open'], { 'https://own': 404, 'https://open': 200 }), 'https://own -> 404', 'not found is an answer, not a failure');
+  assert.equal(await tried([undefined, 'https://open'], { 'https://open': 500 }), 'https://open -> 500', 'without an own address the open one is used');
+  assert.ok(unusable(answer(500)) && unusable(answer(429)) && !unusable(answer(400)) && !unusable(answer(404)));
+}
+
 console.log('offline checks passed for', ASSETS.length, 'assets');
 
 if (process.argv.includes('--live')) {

@@ -1,8 +1,8 @@
 import { marketId } from "../../../app/lib/markets.ts";
 import type { Market } from "../../../app/lib/markets.ts";
 import { ASSETS, SOURCES } from "../../../app/lib/stellar/catalog.ts";
-import { HORIZON } from "../../../app/lib/stellar/networks.ts";
 import type { AssetRef } from "../../../app/lib/stellar/types.ts";
+import { horizonGet } from "./upstreams.ts";
 
 export { marketId };
 export type { Market };
@@ -13,7 +13,6 @@ export type Supply = { accounts: { authorized: number }; balances: { authorized:
 const DAY = 86400;
 const WEEK_BUCKETS = 8;
 const FRESH_FOR_SECONDS = 7 * DAY;
-const TIMEOUT_MS = 12000;
 const DOLLAR = SOURCES[0];
 
 export const LISTED: AssetRef[] = [...SOURCES, ...ASSETS]
@@ -51,8 +50,8 @@ export function summarize(ref: AssetRef, buckets: DayBucket[], supply: Supply | 
   };
 }
 
-async function get<T>(url: string): Promise<T> {
-  const response = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+async function get<T>(path: string): Promise<T> {
+  const response = await horizonGet("public", path);
   if (!response.ok) throw new Error("Horizon responded " + response.status);
   return (await response.json()) as T;
 }
@@ -60,10 +59,10 @@ async function get<T>(url: string): Promise<T> {
 export async function loadMarket(ref: AssetRef, now: number): Promise<Listed> {
   const trades = marketId(ref) === marketId(DOLLAR)
     ? Promise.resolve([])
-    : get<{ _embedded: { records: DayBucket[] } }>(HORIZON + "/trade_aggregations?" + side("base", ref) + "&" + side("counter", DOLLAR) + "&resolution=" + DAY * 1000 + "&limit=" + WEEK_BUCKETS + "&order=desc")
+    : get<{ _embedded: { records: DayBucket[] } }>("/trade_aggregations?" + side("base", ref) + "&" + side("counter", DOLLAR) + "&resolution=" + DAY * 1000 + "&limit=" + WEEK_BUCKETS + "&order=desc")
       .then((body) => body._embedded.records);
   const supply = ref.issuer
-    ? get<{ _embedded: { records: Supply[] } }>(HORIZON + "/assets?asset_code=" + ref.code + "&asset_issuer=" + ref.issuer).then((body) => body._embedded.records[0] || null)
+    ? get<{ _embedded: { records: Supply[] } }>("/assets?asset_code=" + ref.code + "&asset_issuer=" + ref.issuer).then((body) => body._embedded.records[0] || null)
     : Promise.resolve(null);
   return summarize(ref, await trades, await supply, now);
 }

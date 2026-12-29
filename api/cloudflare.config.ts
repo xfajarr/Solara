@@ -11,7 +11,9 @@ export default {
     env: {
       DB: bindings.d1({ name: "solara", id: "546d471b-5efb-4d43-925d-8441b3023cfe" }),
       WEB_ORIGINS: bindings.text("https://solara.xfajarr-web3.workers.dev,http://127.0.0.1:8765,http://localhost:8765"),
-      WRITE_LIMIT: bindings.rateLimit({ namespace: "1003", simple: { limit: 20, period: 60 } })
+      WRITE_LIMIT: bindings.rateLimit({ namespace: "1003", simple: { limit: 20, period: 60 } }),
+      HORIZON_RPC_URL: bindings.secret(),
+      RPC_URL: bindings.secret()
     }
   }
 } satisfies CloudflareConfig;

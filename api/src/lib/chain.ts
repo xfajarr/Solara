@@ -1,7 +1,7 @@
 import { fromStroops, toStroops, trimAmount } from "../../../app/lib/stellar/amounts.ts";
-import { NETWORKS } from "../../../app/lib/stellar/networks.ts";
 import type { NetworkId } from "../../../app/lib/stellar/types.ts";
 import { SODAX_ASSET_MANAGER, venueAt } from "../../../app/lib/stellar/venues.ts";
+import { horizonGet } from "./upstreams.ts";
 
 export type Sum = { code: string; issuer: string | null; amount: string };
 export type Action = { kind: "buy" | "deposit" | "withdraw"; venue: string; paid: Sum | null; got: Sum | null };
@@ -22,7 +22,6 @@ export type Operation = AssetFields & {
 };
 type Transaction = { successful: boolean; source_account: string; created_at: string };
 
-const TIMEOUT_MS = 12000;
 
 const assetOf = ({ asset_type, asset_code, asset_issuer }: AssetFields) => (asset_type === "native" ? { code: "XLM", issuer: null } : { code: asset_code || "", issuer: asset_issuer || null });
 const sameAsset = (a: AssetFields, b: AssetFields) => assetOf(a).code === assetOf(b).code && assetOf(a).issuer === assetOf(b).issuer;
@@ -60,7 +59,7 @@ export function classify(wallet: string, operations: Operation[]): Action | null
 }
 
 async function horizon<T>(network: NetworkId, path: string): Promise<T | null> {
-  const response = await fetch(NETWORKS[network].horizon + path, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+  const response = await horizonGet(network, path);
   if (response.status === 404) return null;
   if (!response.ok) throw new Error("Horizon responded " + response.status);
   return (await response.json()) as T;

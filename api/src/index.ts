@@ -4,6 +4,7 @@ import type { AppEnv } from "./env.ts";
 import { prove } from "./lib/chain.ts";
 import { refreshMarkets } from "./lib/marketStore.ts";
 import { forget, record, waiting } from "./lib/store.ts";
+import { setOwnUpstreams } from "./lib/upstreams.ts";
 import { activity } from "./routes/activity.ts";
 import { REFRESH_BATCH, marketsRoute } from "./routes/markets.ts";
 import { ratesRoute } from "./routes/rates.ts";
@@ -12,6 +13,10 @@ import { statsRoute } from "./routes/stats.ts";
 const app = new Hono<AppEnv>();
 
 app.use("*", cors({ origin: (origin, c) => (c.env.WEB_ORIGINS.split(",").includes(origin) ? origin : null), allowMethods: ["GET", "POST"], maxAge: 86400 }));
+app.use("*", async (c, next) => {
+  setOwnUpstreams(c.env);
+  await next();
+});
 app.get("/", (c) => c.json({ name: "solara-api", ok: true }));
 app.route("/v1/activity", activity);
 app.route("/v1/stats", statsRoute);
@@ -37,5 +42,8 @@ async function followUp(env: AppEnv["Bindings"]): Promise<void> {
 
 export default {
   fetch: app.fetch,
-  scheduled: (controller, env, ctx) => ctx.waitUntil(Promise.all([followUp(env), refreshMarkets(env.DB, REFRESH_BATCH, Math.floor(Date.now() / 1000))]))
+  scheduled: (controller, env, ctx) => {
+    setOwnUpstreams(env);
+    ctx.waitUntil(Promise.all([followUp(env), refreshMarkets(env.DB, REFRESH_BATCH, Math.floor(Date.now() / 1000))]));
+  }
 } satisfies ExportedHandler<AppEnv["Bindings"]>;
