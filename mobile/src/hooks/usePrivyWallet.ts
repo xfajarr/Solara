@@ -1,4 +1,4 @@
-import { isEmbeddedWalletAccount, isUnifiedWallet, useLoginWithEmail, usePrivy } from "@privy-io/expo";
+import { isEmbeddedWalletAccount, isUnifiedWallet, useLoginWithEmail, useLoginWithOAuth, usePrivy } from "@privy-io/expo";
 import type { User } from "@privy-io/expo";
 import { useCreateWallet, useSignRawHash } from "@privy-io/expo/extended-chains";
 import { StrKey } from "@stellar/stellar-sdk";
@@ -13,6 +13,7 @@ import type { Remote } from "@/hooks/useRemote";
 import { attachSignature } from "@/lib/attachSignature";
 import { passDeviceLock } from "@/lib/deviceLock";
 import { noPrivyWallet } from "@/lib/noPrivyWallet";
+import { SIGNED_IN_PATH } from "@/lib/paths";
 import { signingProblem } from "@/lib/signingRule";
 import type { Intent } from "@/lib/signingRule";
 
@@ -30,6 +31,7 @@ export type PrivyWallet = {
   sendCode: (email: string) => Promise<void>;
   changeEmail: () => void;
   login: (code: string) => Promise<void>;
+  loginWithGoogle: () => Promise<void>;
   createWallet: () => Promise<void>;
   logout: () => Promise<void>;
   sign: (network: Network, xdr: string, intent: Intent) => Promise<string>;
@@ -47,6 +49,7 @@ const orSay = <T>(message: string, work: Promise<T>) => work.catch((): never => 
 function useConnectedWallet(): PrivyWallet {
   const { user, isReady, error, logout, refreshUser } = usePrivy();
   const { sendCode, loginWithCode } = useLoginWithEmail();
+  const { login: loginWithOAuth } = useLoginWithOAuth();
   const { createWallet } = useCreateWallet();
   const { signRawHash } = useSignRawHash();
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -115,6 +118,10 @@ function useConnectedWallet(): PrivyWallet {
     login: (code) => attempt(async () => {
       const signed = await orSay("That code didn't work", loginWithCode({ code, email: sentTo ?? undefined }));
       setSentTo(null);
+      await openOrSay(signed);
+    }),
+    loginWithGoogle: () => attempt(async () => {
+      const signed = await orSay("Google sign-in didn't finish", loginWithOAuth({ provider: "google", redirectUri: SIGNED_IN_PATH }));
       await openOrSay(signed);
     }),
     createWallet: () => attempt(openOrSay),

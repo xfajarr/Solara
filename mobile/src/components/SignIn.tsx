@@ -12,11 +12,22 @@ const EMAIL = /^\S+@\S+\.\S+$/;
 function EmailStep() {
   const { privy } = useSession();
   const [text, setText] = useState("");
+  const [way, setWay] = useState<"google" | "email" | null>(null);
   const email = text.trim();
+  const withGoogle = () => {
+    setWay("google");
+    privy.loginWithGoogle();
+  };
+  const withEmail = () => {
+    setWay("email");
+    privy.sendCode(email);
+  };
   return (
     <>
+      <Cta label="Continue with Google" icon="google" busy={privy.busy && way === "google"} disabled={privy.busy} onPress={withGoogle} />
+      <Txt size={14} tone={color.muted} style={styles.or}>or</Txt>
       <Field label="Email" value={text} onChangeText={setText} keyboardType="email-address" autoComplete="email" textContentType="emailAddress" editable={!privy.busy} />
-      <Cta label="Continue" busy={privy.busy} disabled={!EMAIL.test(email)} onPress={() => privy.sendCode(email)} />
+      <Cta label="Continue" busy={privy.busy && way === "email"} disabled={privy.busy || !EMAIL.test(email)} onPress={withEmail} />
     </>
   );
 }
@@ -45,5 +56,6 @@ export function SignIn() {
 }
 
 const styles = StyleSheet.create({
-  stack: { gap: 10 }
+  stack: { gap: 10 },
+  or: { textAlign: "center" }
 });

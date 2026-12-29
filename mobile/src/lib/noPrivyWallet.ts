@@ -16,6 +16,7 @@ export const noPrivyWallet = (notice: string): PrivyWallet => ({
   sendCode: nothing,
   changeEmail: () => undefined,
   login: nothing,
+  loginWithGoogle: nothing,
   createWallet: nothing,
   logout: nothing,
   sign: async () => { throw new Error("There is no wallet to sign with"); }
