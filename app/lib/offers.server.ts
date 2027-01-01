@@ -1,4 +1,4 @@
-import { stockQuote } from "~/lib/sodax.server";
+import { StockError, stockQuote } from "~/lib/sodax.server";
 import { fromStroops, minReceive, toStroops } from "~/lib/stellar/amounts";
 import { SODAX_ISSUER } from "~/lib/stellar/catalog";
 import type { NetworkId, Offer } from "~/lib/stellar/types";
@@ -11,6 +11,7 @@ const BROKER = "https://api.stellar.broker/quote";
 const SLIPPAGE = "0.01";
 const SLIPPAGE_BPS = 100;
 const TIMEOUT_MS = 8000;
+const BELOW_MINIMUM = /amount too low/i;
 
 type XoxnoQuote = { amountOut?: string; amountOutMin?: string; routeXdr?: string; degraded?: boolean; hops?: { dex: string }[] };
 type BrokerQuote = { status?: string; estimatedBuyingAmount?: string | number };
@@ -45,12 +46,19 @@ async function broker({ network, sell, buy, amount }: OfferRequest): Promise<Off
 
 async function sodax({ network, sell, buy, amount }: OfferRequest): Promise<Offer | null> {
   if (network !== "public") return null;
-  const out = BigInt(await stockQuote(sell.contract, buy.contract, toStroops(amount).toString()));
+  const quoted = await stockQuote(sell.contract, buy.contract, toStroops(amount).toString()).catch((error) => {
+    if (error instanceof StockError && BELOW_MINIMUM.test(error.message)) return "0";
+    throw error;
+  });
+  const out = BigInt(quoted);
   return out > 0n ? { venue: "sodax", out: fromStroops(out), minOut: minReceive(fromStroops(out), SLIPPAGE_BPS), via: ["SODAX"] } : null;
 }
 
 export async function offersFor(request: OfferRequest, stocksOpen: boolean): Promise<Offer[]> {
-  const venues = request.buy.issuer !== SODAX_ISSUER ? [xoxno, broker] : stocksOpen ? [sodax] : [];
+  const stock = request.buy.issuer === SODAX_ISSUER;
+  const venues = !stock ? [xoxno, broker] : stocksOpen ? [sodax] : [];
   const found = await Promise.allSettled(venues.map((venue) => venue(request)));
+  const unreached = found.find((result) => result.status === "rejected");
+  if (stock && unreached) throw unreached.reason;
   return found.flatMap((result) => (result.status === "fulfilled" && result.value ? [result.value] : []));
 }

@@ -44,5 +44,9 @@ export async function action({ request }: ActionFunctionArgs) {
   if (!sell || !buy || sell.contract === buy.contract) return refuse(400, "Two different assets are required.");
   if (!amount) return refuse(400, "Amount must be a number above zero.");
 
-  return Response.json({ offers: await offersFor({ network, sell, buy, amount }, stockAccess(request) === "open") }, { headers: { "Cache-Control": "no-store" } });
+  try {
+    return Response.json({ offers: await offersFor({ network, sell, buy, amount }, stockAccess(request) === "open") }, { headers: { "Cache-Control": "no-store" } });
+  } catch (error) {
+    return refuse(502, "Couldn't get a price.");
+  }
 }

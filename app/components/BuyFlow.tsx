@@ -53,6 +53,7 @@ function describe(selected: Asset | undefined, source: Source, amount: string | 
   if (quotes.status === "error") return { ...ANSWER, words: "—", rateLine: "Couldn't reach the Stellar network. Tap refresh.", problem: true };
   if (quotes.status !== "ready" || (!hasRoute && searching)) return { ...ANSWER, show: "loading" };
   if (!hasRoute && unreached) return { ...ANSWER, words: "—", rateLine: "Couldn't get a price. Tap refresh.", problem: true };
+  if (!hasRoute && selected.access === "venue") return { ...ANSWER, label: "Too small for a stock order", words: "Use a bigger amount", rateLine: "Stock orders start at about $1." };
   if (!hasRoute) return { ...ANSWER, label: "Not available at this amount", words: "No sellers right now", rateLine: "Try a smaller amount or pick something else." };
   return { ...ANSWER, show: "amount" };
 }
