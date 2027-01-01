@@ -1,11 +1,10 @@
+import { Link } from "react-router";
 import { Coin, SourceCoin, UnknownCoin } from "~/components/Coin";
 import { FaucetBanner } from "~/components/FaucetBanner";
 import { Icon } from "~/components/Icon";
 import { PlanBanner } from "~/components/PlanBanner";
 import { Portfolio } from "~/components/Portfolio";
 import { Stage } from "~/components/Stage";
-import { useActivity } from "~/hooks/useActivity";
-import type { ActivityEntry, Sum } from "~/lib/activity";
 import { capitalized, formatTokens, locale } from "~/lib/format";
 import type { Account, Catalog } from "~/lib/stellar/types";
 import { useSession } from "~/session";
@@ -36,18 +35,8 @@ function statusText(connected: boolean, account: Account | null | undefined) {
   return "";
 }
 
-const sumText = (sum: Sum) => formatTokens(Number(sum.amount), null, locale()).text + " " + sum.code;
-
-function actionText({ kind, paid, got }: ActivityEntry): string {
-  if (kind === "deposit") return "Deposited " + (paid ? sumText(paid) : "");
-  if (kind === "withdraw") return "Withdrew " + (got ? sumText(got) : "");
-  return got ? "Bought " + sumText(got) + (paid ? " for " + sumText(paid) : "") : "Ordered stock for " + (paid ? sumText(paid) : "");
-}
-
 export default function Holdings() {
-  const { config, catalog, network, networkId, wallet, activityKey, mode, plans, dropPlan } = useSession();
-  const activity = useActivity({ api: config.api, network: networkId, wallet: wallet.address, refreshKey: activityKey });
-  const day = new Intl.DateTimeFormat(locale(), { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+  const { catalog, wallet, mode, plans, dropPlan } = useSession();
   const connected = Boolean(wallet.address);
   const lines = holdingsOf(wallet.account, catalog);
   const status = statusText(connected, wallet.account);
@@ -58,6 +47,7 @@ export default function Holdings() {
       <PlanBanner />
       {mode === "pro" && <Portfolio holdings={lines} />}
       {mode === "lite" && <h1 className="title" id="holdings-title">What you hold</h1>}
+      {mode === "lite" && <Portfolio holdings={lines} brief />}
       {mode === "lite" && status && <p className="hint" role="status">{status}</p>}
       {mode === "lite" && !connected && <button className="cta cta--gap" type="button" onClick={wallet.connect}>Connect wallet</button>}
       {mode === "lite" && lines.length > 0 && (
@@ -93,20 +83,16 @@ export default function Holdings() {
           </ul>
         </>
       )}
-      {activity.length > 0 && (
-        <>
-          <h2 className="subhead">What you did in Solara</h2>
-          <ul className="list">
-            {activity.map((entry) => (
-              <li key={entry.hash}>
-                <a className="option" href={network.explorer + "/tx/" + entry.hash} target="_blank" rel="noopener">
-                  <span className="option__names"><strong>{actionText(entry)}</strong><small>{entry.venue}, {day.format(entry.at * 1000)}</small></span>
-                  <Icon name="out" size={18} />
-                </a>
-              </li>
-            ))}
-          </ul>
-        </>
+      {connected && (
+        <ul className="list list--gap">
+          <li>
+            <Link className="option option--row" to="/app/history">
+              <span className="receipt__mark"><Icon name="clock" size={18} /></span>
+              <span className="option__names"><strong>History</strong><small>Every buy, deposit and payment</small></span>
+              <Icon name="right" size={16} />
+            </Link>
+          </li>
+        </ul>
       )}
     </Stage>
   );

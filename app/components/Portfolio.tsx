@@ -29,7 +29,7 @@ function seriesOf(positions: Priced[]) {
   }));
 }
 
-export function Portfolio({ holdings }: { holdings: Holding[] }) {
+export function Portfolio({ holdings, brief = false }: { holdings: Holding[]; brief?: boolean }) {
   const { catalog, network, testnet, markets, wallet, activityKey } = useSession();
   const [dollars, lumens] = EARNING_WITH.map((code) => catalog.sources.find((source) => source.code === code));
   const venuesOf = (code: string) => (testnet ? (code === "XLM" ? [TEST_VENUE] : []) : venuesFor(code));
@@ -48,6 +48,7 @@ export function Portfolio({ holdings }: { holdings: Holding[] }) {
   const change = series[0].value > 0 ? total / series[0].value - 1 : null;
   const money = (value: number | null) => (value === null ? "—" : formatDollars(value, locale()));
 
+  if (brief && (!wallet.address || testnet)) return null;
   if (!wallet.address) {
     return (
       <>
@@ -60,7 +61,7 @@ export function Portfolio({ holdings }: { holdings: Holding[] }) {
 
   return (
     <>
-      <h1 className="sr-only" id="holdings-title">Your portfolio</h1>
+      {!brief && <h1 className="sr-only" id="holdings-title">Your portfolio</h1>}
       <section className="panel folio" aria-label="Total value">
         <p className="order__label">What you hold is worth</p>
         <p className="folio__total" aria-live="polite">{markets || testnet ? money(testnet ? null : total) : "…"}</p>
@@ -71,6 +72,7 @@ export function Portfolio({ holdings }: { holdings: Holding[] }) {
           <Link className="ghost" to="/app/earn">Earn</Link>
         </div>
       </section>
+      {brief ? null : <>
 
       {wallet.account === null && <p className="hint" role="status">This wallet has no funds on this network yet.</p>}
       {holdings.length > 0 && (
@@ -115,6 +117,7 @@ export function Portfolio({ holdings }: { holdings: Holding[] }) {
       )}
       {unpriced > 0 && !testnet && <p className="hint hint--center hint--source">{unpriced === 1 ? "One holding has" : unpriced + " holdings have"} no price on the Stellar exchange this week and {unpriced === 1 ? "is" : "are"} left out of the total.</p>}
       {testnet && <p className="hint hint--center hint--source">Test tokens have no dollar value.</p>}
+      </>}
     </>
   );
 }
