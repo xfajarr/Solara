@@ -128,7 +128,7 @@ Other sources: Stellar Broker (a third price, shown for comparison only), DeFiLl
 
 </details>
 
-## Run it
+## How to run
 
 ```sh
 pnpm install
@@ -137,6 +137,8 @@ pnpm dev
 ```
 
 No key is needed. `SODAX_API_KEY` only switches on the Stocks shelf.
+
+[`AGENTS.md`](AGENTS.md) lists every claim on this page next to the command or link that checks it.
 
 ## Checks
 
