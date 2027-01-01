@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { findAsset, parse } from './quote.mjs';
 import { existsSync } from 'node:fs';
 import { StrKey, TransactionBuilder } from '@stellar/stellar-sdk';
 import { ASSETS, SHELVES, SOURCES, QUICK_PICKS } from '../app/lib/stellar/catalog.ts';
@@ -427,6 +428,14 @@ assert.deepEqual([traded.spark, traded.change7d], [[120, 135, 150], 0.25], 'a st
   assert.equal(await tried([undefined, 'https://open'], { 'https://open': 500 }), 'https://open -> 500', 'without an own address the open one is used');
   assert.ok(unusable(answer(500)) && unusable(answer(429)) && !unusable(answer(400)) && !unusable(answer(404)));
 }
+
+assert.deepEqual(parse(['US bonds with 100 USDC']), { json: false, account: null, asset: 'US bonds', amount: '100', source: 'USDC' });
+assert.deepEqual(parse(['I', 'want', 'gold', '50', 'xlm', '--json']), { json: true, account: null, asset: 'gold', amount: '50', source: 'XLM' });
+assert.deepEqual(parse(['nvidia']), { json: false, account: null, asset: 'nvidia', amount: '100', source: 'USDC' });
+assert.equal(findAsset('US bonds').code, 'USTRY');
+assert.equal(findAsset('ustry').code, 'USTRY');
+assert.equal(findAsset('nvidia').code, 'NVDA');
+assert.equal(findAsset('unicorns'), null);
 
 console.log('offline checks passed for', ASSETS.length, 'assets');
 
