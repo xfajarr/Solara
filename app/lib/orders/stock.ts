@@ -88,7 +88,7 @@ export const stockOrder: PlaceOrder = async (job, shown, sign, onStep) => {
   if (!quote || !quote.offer || quote.offer.venue !== "sodax") return { ok: false, message: NO_SELLERS };
   const plan = await planFor(job, quote);
   if (plan.problems.length) return { ok: false, message: plan.problems[0] };
-  if (toStroops(plan.destMin) < toStroops(shown.destMin)) return { ok: false, quote, plan };
+  if (toStroops(quote.raw) < toStroops(shown.destMin)) return { ok: false, quote, plan };
 
   if (plan.needsTrustline) {
     const added = await buy.submit(network, await sign(buy.buildTrustXdr(network, account, target)));

@@ -2057,6 +2057,11 @@ span.option:hover {
   animation: spin 720ms linear infinite;
 }
 
+.cta .spinner {
+  border-color: rgba(255, 255, 255, 0.3);
+  border-top-color: #ffffff;
+}
+
 @keyframes spin {
   to {
     transform: rotate(360deg);

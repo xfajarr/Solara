@@ -82,7 +82,7 @@ function OrderCheck({ review, target, impact, compared, onConfirm, onClose }: Om
         </label>
       )}
       {impact !== null && impact >= STRONG_IMPACT && <p className="note note--strong">This size gets a price {formatPercent(impact * 100, locale())} worse than a small order.</p>}
-      <button className="cta" type="button" disabled={review.step !== "review" || (stock && !eligible)} onClick={onConfirm}>{confirmLabel(review.step, wallet.trial, target.code)}</button>
+      <button className="cta" type="button" disabled={review.step !== "review" || (stock && !eligible)} onClick={onConfirm}>{review.step !== "review" && <span className="spinner" aria-hidden="true" />}{confirmLabel(review.step, wallet.trial, target.code)}</button>
       <p className="hint hint--lock"><Icon name="lock" size={18} /><span>{wallet.trial ? "Play money on Stellar testnet. Nothing real is spent." : "Solara never sees your keys. Your wallet shows the same order before you sign."}</span></p>
     </>
   );

@@ -62,7 +62,7 @@ export function useOrder({ network, address, source, target, amount, onSent, onD
         onSent(buy.transactionHash(network, signed));
         return signed;
       };
-      const attempt = await placeFor(shown.quote)({ network, address, source, target, amount, account }, shown.plan, sign, (step) => setReview({ ...shown, step }));
+      const attempt = await placeFor(shown.quote)({ network, address, source, target, amount, account }, shown.plan, sign, (step) => setReview({ ...shown, step, notice: undefined }));
 
       if (!attempt.ok) {
         if ("message" in attempt) return fail(attempt.message);
