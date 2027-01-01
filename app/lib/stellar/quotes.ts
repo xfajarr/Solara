@@ -14,6 +14,16 @@ export type PathRecord = {
 
 const HORIZON_ASSETS_PER_REQUEST = 10;
 const ROUTER_MIN_GAIN = 0.003;
+const ROUTER_FEE_PER_STEP_XLM = 0.07;
+const ROUTER_FEE_LIMIT_XLM = 2;
+
+export const routerFeeXlm = (steps: number) => Math.min(Math.max(steps, 1) * ROUTER_FEE_PER_STEP_XLM, ROUTER_FEE_LIMIT_XLM);
+
+export function afterRouterFee(offer: BuyableOffer, amount: number, xlmInSource: number | null): number {
+  if (offer.venue !== "xoxno") return Number(offer.out);
+  if (xlmInSource === null || !(amount > 0)) return 0;
+  return Number(offer.out) * Math.max(1 - routerFeeXlm(offer.steps) * xlmInSource / amount, 0);
+}
 
 export function batches<T>(list: T[], size: number): T[][] {
   const out: T[][] = [];
@@ -68,8 +78,9 @@ export async function quoteOne(network: Network, source: AssetRef, target: Asset
   return bestRoutes(await pathRecords(pathsUrl(amount, [target], source, network.horizon), signal)).get(target.id) || null;
 }
 
-export function bestRoute(classic: SwapRoute | null, offers: Offer[]): SwapRoute | null {
+export function bestRoute(classic: SwapRoute | null, offers: Offer[], worth: (offer: BuyableOffer) => number = (offer) => Number(offer.out)): SwapRoute | null {
   const offer = offers.filter((found): found is BuyableOffer => found.venue !== "broker").sort((a, b) => Number(b.out) - Number(a.out))[0];
-  if (!offer || Number(offer.out) <= (classic ? classic.out * (1 + ROUTER_MIN_GAIN) : 0)) return classic;
+  if (!offer) return classic;
+  if (classic && worth(offer) <= classic.out * (1 + ROUTER_MIN_GAIN)) return classic;
   return { out: Number(offer.out), raw: offer.out, path: [], hops: offer.via, offer };
 }

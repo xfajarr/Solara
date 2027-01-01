@@ -5,7 +5,8 @@ import type { Account, AssetRef, BalanceLine, Network, Outcome, Plan } from "./t
 export const SLIPPAGE_BPS = 100;
 export const MAX_FEE_PER_OPERATION = "10000";
 export const ORDER_LIFETIME_SECONDS = 180;
-export const ROUTER_MAX_FEE = 1000000n;
+export const ROUTER_MAX_FEE = 20000000n;
+export const STOCK_MAX_FEE = 1000000n;
 
 const BASE_RESERVE = 5000000n;
 const XLM: AssetRef = { code: "XLM", issuer: null };

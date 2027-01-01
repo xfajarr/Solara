@@ -19,7 +19,8 @@ import type { Quotes } from "~/hooks/useQuotes";
 import { formatClock, formatMoney, formatPercent, formatPrice, formatTokens, inWords, locale } from "~/lib/format";
 import { isDue } from "~/lib/plans";
 import { priceImpact } from "~/lib/stellar/amounts";
-import { bestRoute } from "~/lib/stellar/quotes";
+import { marketId } from "~/lib/markets";
+import { afterRouterFee, bestRoute } from "~/lib/stellar/quotes";
 import type { StockAccess } from "~/lib/settings.server";
 import type { Asset, Plan, Source } from "~/lib/stellar/types";
 import { useSession } from "~/session";
@@ -77,7 +78,7 @@ function BuyActions({ target, plan, onBuy }: { target: Asset; plan: Plan | null;
 }
 
 export function BuyFlow({ fixed = false }: { fixed?: boolean }) {
-  const { config, network, testnet, catalog, selected, source, amount, amountTyped, wallet, plans, settlePlan, announceActivity, logActivity } = useSession();
+  const { config, network, testnet, catalog, markets, selected, source, amount, amountTyped, wallet, plans, settlePlan, announceActivity, logActivity } = useSession();
   const [refreshKey, refresh] = useReducer((key: number) => key + 1, 0);
   const [menu, setMenu] = useState<"want" | "source" | "chart" | "repeat" | null>(null);
 
@@ -89,7 +90,11 @@ export function BuyFlow({ fixed = false }: { fixed?: boolean }) {
   const { offers, pending: searching, failed: unreached } = useOffers({ enabled: swappable, network, source, target: selected, amount, refreshKey });
   const history = usePriceHistory({ horizon: network.horizon, asset: selected, source, resolution: "hour", enabled: swappable });
   const classic = selected && !stock ? quotes.routes.get(selected.id) || null : null;
-  const route = bestRoute(classic, offers);
+  const dollarsFor = (ref: { code: string; issuer: string | null }) => markets?.get(marketId(ref))?.price ?? null;
+  const lumenDollars = dollarsFor({ code: "XLM", issuer: null });
+  const sourceDollars = source.dollar ? 1 : dollarsFor(source);
+  const xlmInSource = !source.issuer ? 1 : lumenDollars && sourceDollars ? lumenDollars / sourceDollars : null;
+  const route = bestRoute(classic, offers, (offer) => afterRouterFee(offer, Number(amount), xlmInSource));
   const venue = route && route.offer ? route.offer.venue : null;
   const gain = route && venue === "xoxno" && classic ? route.out / classic.out - 1 : null;
   const elsewhere = route ? offers.find((offer) => offer.venue === "broker" && Number(offer.out) > route.out * (1 + ELSEWHERE_NOTE)) : undefined;

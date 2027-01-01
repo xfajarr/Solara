@@ -30,7 +30,8 @@ async function xoxno({ network, sell, buy, amount }: OfferRequest): Promise<Offe
     out: fromStroops(BigInt(quote.amountOut)),
     minOut: fromStroops(BigInt(quote.amountOutMin)),
     via: [...new Set((quote.hops || []).map((hop) => hop.dex.replace(/Clmm$/, "")))],
-    route: quote.routeXdr
+    route: quote.routeXdr,
+    steps: (quote.hops || []).length
   };
 }
 

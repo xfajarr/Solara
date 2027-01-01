@@ -4,7 +4,7 @@ import { StrKey, TransactionBuilder } from '@stellar/stellar-sdk';
 import { ASSETS, SHELVES, SOURCES, QUICK_PICKS } from '../app/lib/stellar/catalog.ts';
 import { HORIZON, NETWORKS } from '../app/lib/stellar/networks.ts';
 import { minReceive, toStroops, fromStroops, parseAmount, priceImpact, trimAmount } from '../app/lib/stellar/amounts.ts';
-import { batches, pathsUrl, bestRoutes } from '../app/lib/stellar/quotes.ts';
+import { afterRouterFee, batches, bestRoute, pathsUrl, bestRoutes, routerFeeXlm } from '../app/lib/stellar/quotes.ts';
 import { buildBuyXdr, explain, isSameTransaction, planBuy, transactionHash } from '../app/lib/stellar/buy.ts';
 import { formatTokens, formatPrice, formatPercent } from '../app/lib/format.ts';
 import { authProblem } from '../app/lib/stellar/router.ts';
@@ -229,6 +229,14 @@ assert.deepEqual(chartPoints, [{ time: 8 * 3600, value: 1.1 }, { time: 10 * 3600
 assert.equal(recentOnly(chartPoints, chartNow).length, 2, 'fresh history is kept');
 assert.equal(recentOnly(chartPoints, chartNow + 8 * 86400000).length, 0, 'history older than a week is dropped');
 assert.equal(recentOnly([], chartNow).length, 0, 'no history');
+const routedOffer = { venue: 'xoxno', out: '101', minOut: '100', via: ['Sushi'], route: '', steps: 12 };
+const directRoute = { out: 100, raw: '100', path: [], hops: [] };
+assert.equal(routerFeeXlm(12).toFixed(2), '0.84', 'twelve steps cost about 0.84 XLM');
+assert.equal(routerFeeXlm(100), 2, 'the fee estimate stops at the hard limit');
+assert.equal(bestRoute(directRoute, [routedOffer], (offer) => afterRouterFee(offer, 10, 1)), directRoute, 'a 1% better route that costs 8% in fees loses to the directRoute swap');
+assert.equal(bestRoute(directRoute, [routedOffer], (offer) => afterRouterFee(offer, 5000, 1)).offer, routedOffer, 'on a large order the same route wins');
+assert.equal(bestRoute(directRoute, [routedOffer], (offer) => afterRouterFee(offer, 5000, null)), directRoute, 'without a price for XLM the directRoute swap is kept');
+assert.equal(bestRoute(null, [routedOffer], (offer) => afterRouterFee(offer, 10, 1)).offer, routedOffer, 'with no directRoute swap the route is still offered');
 const historyMe = 'GME';
 const historyBase = { id: '1', transaction_hash: 'ab', created_at: '2027-01-01T00:00:00Z', transaction: { fee_charged: '100' } };
 assert.deepEqual(

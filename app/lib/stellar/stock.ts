@@ -1,5 +1,5 @@
 import { Address, Transaction, TransactionBuilder } from "@stellar/stellar-sdk";
-import { ROUTER_MAX_FEE } from "./buy.ts";
+import { STOCK_MAX_FEE } from "./buy.ts";
 import { plain } from "./soroban.ts";
 import type { AuthEntry, ContractCall } from "./soroban.ts";
 import type { Network } from "./types.ts";
@@ -59,7 +59,7 @@ export function depositProblem(call: ContractCall | undefined, entries: AuthEntr
 
 export function checkDeposit(network: Network, xdr: string, deposit: Deposit): void {
   const tx = TransactionBuilder.fromXdr(xdr, network.passphrase);
-  const op = tx instanceof Transaction && tx.operations.length === 1 && tx.source === deposit.address && BigInt(tx.fee) <= ROUTER_MAX_FEE ? tx.operations[0] : null;
+  const op = tx instanceof Transaction && tx.operations.length === 1 && tx.source === deposit.address && BigInt(tx.fee) <= STOCK_MAX_FEE ? tx.operations[0] : null;
   if (!op || op.type !== "invokeHostFunction" || op.source) throw new StockOrderError("The order is not the single payment Solara expected.");
   const problem = depositProblem(plain(op.func).invoke_contract, plain(op.auth || []), deposit, Math.floor(Date.now() / 1000));
   if (problem) throw new StockOrderError(problem);

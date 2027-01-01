@@ -41,7 +41,7 @@ export type Shelf = { id: string; title: string; note: string };
 export type Catalog = { assets: Asset[]; sources: Source[]; shelves: Shelf[] };
 
 export type Offer =
-  | { venue: "xoxno"; out: string; minOut: string; via: string[]; route: string }
+  | { venue: "xoxno"; out: string; minOut: string; via: string[]; route: string; steps: number }
   | { venue: "sodax"; out: string; minOut: string; via: string[] }
   | { venue: "broker"; out: string; via: string[] };
 
