@@ -9,7 +9,7 @@ import { useSession } from "~/session";
 
 type Open = Extract<Review, { quote: unknown }>;
 type Done = Extract<Review, { step: "done" }>;
-export type Compared = { name: string; out: number; usable: boolean };
+export type Compared = { name: string; out: number; usable: boolean; used: boolean };
 type ReviewSheetProps = { review: Review; target: Asset; impact: number | null; compared: Compared[]; onConfirm: () => void; onClose: () => void };
 
 const STRONG_IMPACT = 0.1;
@@ -26,7 +26,8 @@ function confirmLabel(step: Open["step"], trial: boolean, code: string) {
 
 function PriceSearch({ compared, code }: { compared: Compared[]; code: string }) {
   const ranked = [...compared].sort((a, b) => b.out - a.out);
-  const best = ranked.find((place) => place.usable);
+  const highest = ranked.find((place) => place.usable);
+  const best = ranked.find((place) => place.used) ?? highest;
   if (ranked.length < 2) return null;
   return (
     <div className="compare">
@@ -36,7 +37,7 @@ function PriceSearch({ compared, code }: { compared: Compared[]; code: string })
           <li key={place.name} className={place === best ? "is-best" : undefined}>
             <span>{place.name}{!place.usable && <small>Solara cannot buy here yet</small>}</span>
             <strong>{formatTokens(place.out, null, locale()).text} {code}</strong>
-            {place === best && <em>Best</em>}
+            {place === best && <em>{best === highest ? "Best" : "Best after fees"}</em>}
           </li>
         ))}
       </ul>

@@ -2797,6 +2797,7 @@ li.option .mini {
 
 .compare em {
   flex: none;
+  white-space: nowrap;
   padding: 3px 9px;
   border-radius: 999px;
   background: var(--ink);

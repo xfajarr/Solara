@@ -106,11 +106,12 @@ export function BuyFlow({ fixed = false }: { fixed?: boolean }) {
   const premium = issuerPrice && issuerPrice.currency === "USD" && source.dollar && price ? price / issuerPrice.price - 1 : null;
 
   const compared: Compared[] = [
-    ...(classic ? [{ name: "Stellar DEX", out: classic.out, usable: true }] : []),
+    ...(classic ? [{ name: "Stellar DEX", out: classic.out, usable: true, used: route === classic }] : []),
     ...offers.map((offer) => ({
       name: offer.venue === "xoxno" ? offer.via.join(" and ") + ", through the router" : offer.venue === "sodax" ? "SODAX" : "Stellar Broker",
       out: Number(offer.out),
-      usable: offer.venue !== "broker"
+      usable: offer.venue !== "broker",
+      used: route?.offer === offer
     }))
   ];
 
