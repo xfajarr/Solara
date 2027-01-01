@@ -30,6 +30,7 @@ export const shouldRevalidate = () => false;
 
 function viewOf(pathname: string): View {
   const segment = pathname.split("/")[2];
+  if (segment === "history") return "holdings";
   return segment === "earn" || segment === "holdings" ? segment : "buy";
 }
 

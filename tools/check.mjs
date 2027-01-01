@@ -10,6 +10,7 @@ import { formatTokens, formatPrice, formatPercent } from '../app/lib/format.ts';
 import { authProblem } from '../app/lib/stellar/router.ts';
 import { plain } from '../app/lib/stellar/soroban.ts';
 import { SODAX_ASSET_MANAGER, StockOrderError, checkDeposit, depositProblem } from '../app/lib/stellar/stock.ts';
+import { entryOf } from '../app/lib/history.ts';
 import { historyUrl, inSource, recentOnly, toCandles, toPoints } from '../app/hooks/usePriceHistory.ts';
 import { callFor, earnAuthProblem } from '../app/lib/stellar/earn.ts';
 import { TEST_VENUE, venueFor } from '../app/lib/stellar/venues.ts';
@@ -228,6 +229,21 @@ assert.deepEqual(chartPoints, [{ time: 8 * 3600, value: 1.1 }, { time: 10 * 3600
 assert.equal(recentOnly(chartPoints, chartNow).length, 2, 'fresh history is kept');
 assert.equal(recentOnly(chartPoints, chartNow + 8 * 86400000).length, 0, 'history older than a week is dropped');
 assert.equal(recentOnly([], chartNow).length, 0, 'no history');
+const historyMe = 'GME';
+const historyBase = { id: '1', transaction_hash: 'ab', created_at: '2027-01-01T00:00:00Z', transaction: { fee_charged: '100' } };
+assert.deepEqual(
+  entryOf({ ...historyBase, type: 'path_payment_strict_send', from: historyMe, to: historyMe, source_asset_type: 'native', source_amount: '10', asset_type: 'credit_alphanum4', asset_code: 'USDC', asset_issuer: 'GISS', amount: '1.07' }, historyMe),
+  { id: '1', hash: 'ab', at: 1798761600, fee: '0.00001', memo: null, kind: 'swap', paid: { code: 'XLM', issuer: null, amount: '10' }, got: { code: 'USDC', issuer: 'GISS', amount: '1.07' }, other: null },
+  'a path payment to yourself is a swap, with the fee in XLM'
+);
+assert.equal(entryOf({ ...historyBase, type: 'payment', from: 'GOTHER', to: historyMe, asset_type: 'native', amount: '5' }, historyMe).kind, 'received', 'a payment to the wallet is received');
+assert.equal(entryOf({ ...historyBase, type: 'payment', from: historyMe, to: 'GOTHER', asset_type: 'native', amount: '5' }, historyMe).other, 'GOTHER', 'a payment from the wallet names who got it');
+assert.deepEqual(
+  entryOf({ ...historyBase, type: 'invoke_host_function', asset_balance_changes: [{ type: 'transfer', asset_type: 'native', from: historyMe, to: 'CPOOL', amount: '10' }] }, historyMe).paid,
+  { code: 'XLM', issuer: null, amount: '10' },
+  'a contract call shows what left the wallet'
+);
+assert.equal(entryOf({ ...historyBase, type: 'account_merge' }, historyMe), null, 'operations that move nothing readable are left out');
 assert.deepEqual(
   inSource(
     [{ timestamp: '7200000', avg: '130', open: '120', high: '140', low: '110', close: '130' }, { timestamp: '3600000', avg: '100', open: '100', high: '100', low: '100', close: '100' }],

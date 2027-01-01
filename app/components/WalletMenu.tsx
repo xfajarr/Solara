@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router";
 import { Icon } from "~/components/Icon";
 import { shortAddress } from "~/lib/format";
 import { useSession } from "~/session";
@@ -50,6 +51,10 @@ export function WalletMenu({ address }: { address: string }) {
             <span role="status">{copyLabel}</span>
             <small>{shortAddress(address)}</small>
           </button>
+          <Link className="acct__item" to="/app/history" onClick={() => setOpen(false)}>
+            <Icon name="clock" size={20} />
+            History
+          </Link>
           <button type="button" className="acct__item acct__item--out" onClick={wallet.disconnect}>
             <Icon name="leave" size={20} />
             Disconnect
