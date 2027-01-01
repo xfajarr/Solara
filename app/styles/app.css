@@ -3227,11 +3227,77 @@ a.acct__item {
   color: var(--good);
 }
 
-.receipt__title {
-  margin: 2px 0 14px;
-  color: var(--ink);
-  font-size: 22px;
+.receipt__status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 4px 14px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.receipt__status .trust {
+  flex: none;
+  color: var(--good);
   font-weight: 500;
-  letter-spacing: -0.02em;
-  line-height: 1.25;
+}
+
+.receipt__sum {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.receipt__sum .coin {
+  width: 36px;
+  height: 36px;
+  font-size: 13px;
+  box-shadow: none;
+}
+
+.receipt__wait {
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.receipt {
+  display: grid;
+  margin: 12px 0 18px;
+  padding: 2px 16px;
+  border-radius: 22px;
+  background: var(--tint);
+  list-style: none;
+}
+
+.receipt .mini {
+  background: var(--surface);
+}
+
+.receipt li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  border-bottom: 1px solid var(--line);
+  font-size: 15px;
+}
+
+.receipt li:last-child {
+  border-bottom: 0;
+}
+
+.receipt li > .icon,
+.receipt li > span {
+  color: var(--muted);
+}
+
+.receipt strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+  font-weight: 500;
 }
