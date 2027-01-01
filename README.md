@@ -36,6 +36,26 @@ No wallet and no money needed.
 
 You get a receipt on Stellar Expert, and the asset shows up in Holdings.
 
+Or ask from a terminal, with live mainnet prices and no wallet:
+
+```sh
+pnpm install
+pnpm quote "US bonds with 100 USDC"
+```
+
+```
+I want US bonds with 100 USDC  (Stellar mainnet, live)
+
+You would get about:  92.0990627 USTRY
+Least you accept:     91.178072 USTRY, or the order cancels itself
+Route used:           Stellar DEX, direct
+Prices compared:      Stellar DEX 92.0990627 (used, best after fees) | Stellar Broker (shown only) 92.0990627 | XOXNO router 91.9059614
+Fair-price check:     you pay $1.0858 each, the issuer values it at $1.085521 (0.02% apart)
+Issued by:            etherfuse.com (GCRYUGD5NVARGXT56XEZI5CIFCQETYHAPQQTHO2O3IQZTHDH4LATMYWC)
+```
+
+Add `--json` for a machine-readable answer, or `--for <your G address>` to get the unsigned transaction to sign in any Stellar wallet.
+
 ## Proof
 
 | What | Where to check it |
@@ -43,6 +63,7 @@ You get a receipt on Stellar Expert, and the asset shows up in Holdings.
 | The app runs | https://solara.xfajarr-web3.workers.dev/app |
 | A bond bought on mainnet through Solara | [Receipt](https://stellar.expert/explorer/public/tx/9372694be889a924e934ed4171b692cf9410c3a6bbe1b47d43331ba72e586a2c): 10 XLM for 0.9874 USTRY, trustline added in the same transaction |
 | A stock token order on mainnet | [Order](https://stellar.expert/explorer/public/tx/a84469374b1899ac0418e6477b92483bc3eff6cb7f6ee2fb0c5905c4b0261005) and [delivery](https://stellar.expert/explorer/public/tx/8e7ae2a82e6555b8236c708eb32db7e4590ecb806d4c7254f1cc28ff614d8549): 10 XLM for 0.0076773 NVDA through SODAX |
+| A live mainnet quote with every price compared | `pnpm quote "US bonds with 100 USDC"` |
 | A buy, a router swap and a Blend deposit on testnet | `pnpm testnet`, `pnpm testnet:router`, `pnpm testnet:earn` |
 | 229 offline assertions, with tamper tests | `pnpm check` |
 | Every claim next to the command that checks it | [`AGENTS.md`](AGENTS.md) |
@@ -87,6 +108,7 @@ Also inside: **Earn** (compare yearly rates and deposit into Blend, BLNT and Gam
 ## What is new
 
 - **It starts from the saver, not the trader.** Most Stellar apps show order books and asset codes, or sell one issuer's asset. Solara compares across issuers and markets in plain words.
+- **One sentence, for people and for agents.** The same order planner answers in the app and from a terminal, as text, as JSON, or as an unsigned transaction an agent can hand to a wallet.
 - **The issuer's own value next to the market price**, so you can see when you would overpay for a bond.
 - **One transaction** that adds the trustline, buys, and cancels itself if the price falls below the least you accept.
 - **Built on what reached Stellar in 2026**: tokenized assets at more than $5 billion, and Blend v2.1 for Earn [4].

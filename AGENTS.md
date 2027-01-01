@@ -20,12 +20,23 @@ No key is needed. `SODAX_API_KEY` in `.dev.vars` only switches on the Stocks she
 
 The same app runs at https://solara.xfajarr-web3.workers.dev/app.
 
+## Ask from a terminal
+
+```sh
+pnpm quote "US bonds with 100 USDC"
+pnpm quote "gold with 50 XLM" --json
+pnpm quote "US bonds with 10 XLM" --for <G address>
+```
+
+The first prints a live mainnet answer: the amount, the least accepted, the route used after fees, every price that was compared, and the issuer's own value for bonds. `--json` prints the same as JSON. `--for` adds the unsigned transaction for that account, when the order goes through the Stellar exchange. Nothing is signed or sent. It needs network: Horizon for the exchange quote, and the live app for the router and issuer prices.
+
 ## Check the claims
 
 | Claim | How to check | What you should see |
 | --- | --- | --- |
 | The catalogue, order planning and the built transaction are correct | `pnpm check` | `offline checks passed for 38 assets`. No network is used. The lines about an address giving 429 or 503 come from a test of the fallback |
 | Types | `pnpm typecheck` | Exits with 0 |
+| The product answers a buy sentence with live mainnet data | `pnpm quote "US bonds with 100 USDC"` | An amount of USTRY, a route, at least two prices compared, and a fair-price check against the issuer |
 | Every listed asset exists on mainnet and matches its issuer's `stellar.toml` | `pnpm check:live` | Passes. Needs network |
 | A buy on the Stellar exchange works end to end | `pnpm testnet` | `testnet checks passed`. It creates and funds its own test account on the first run |
 | A swap through the XOXNO router works | `pnpm testnet:router` | Passes on testnet |
@@ -51,6 +62,7 @@ Contract addresses are in the README under "Built on Stellar".
 | `api/` | A separate Worker (Hono, D1) that records completed actions and serves market data |
 | `mobile/` | The Android app (Expo). It shares `app/lib` |
 | `tools/check.mjs` | The offline assertions, including tamper tests |
+| `tools/quote.mjs` | The terminal quote: sentence in, live answer out |
 | `tools/testnet.mjs`, `tools/router-testnet.mjs`, `tools/earn-testnet.mjs` | End-to-end runs on testnet |
 
 ## What is not done
