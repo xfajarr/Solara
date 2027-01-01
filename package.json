@@ -10,6 +10,7 @@
     "check": "node tools/check.mjs",
     "check:live": "node tools/check.mjs --live",
     "testnet": "node tools/testnet.mjs",
+    "quote": "node tools/quote.mjs",
     "typecheck": "react-router typegen && tsc",
     "deploy": "cf deploy",
     "cf-typegen": "cf workers types",
