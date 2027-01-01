@@ -146,6 +146,7 @@ export function ChartPanel({ asset, source, price, hourly, issuerPrice, week }: 
           <button type="button" className="net__item" aria-pressed={candles} onClick={() => setCandles(true)}>Candles</button>
         </div>
       </div>
+      {asset.shelf === "stocks" && <p className="hint hint--center">Share price from trade.xyz. The token follows it.</p>}
       {issuerValue && <p className="hint hint--center">The dashed line is the issuer's own value, {money(issuerValue)}.</p>}
     </>
   );

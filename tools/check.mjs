@@ -10,7 +10,7 @@ import { formatTokens, formatPrice, formatPercent } from '../app/lib/format.ts';
 import { authProblem } from '../app/lib/stellar/router.ts';
 import { plain } from '../app/lib/stellar/soroban.ts';
 import { SODAX_ASSET_MANAGER, StockOrderError, checkDeposit, depositProblem } from '../app/lib/stellar/stock.ts';
-import { historyUrl, recentOnly, toCandles, toPoints } from '../app/hooks/usePriceHistory.ts';
+import { historyUrl, inSource, recentOnly, toCandles, toPoints } from '../app/hooks/usePriceHistory.ts';
 import { callFor, earnAuthProblem } from '../app/lib/stellar/earn.ts';
 import { TEST_VENUE, venueFor } from '../app/lib/stellar/venues.ts';
 import { MAX_WINDOW, MIN_WINDOW, clampView, inView, shiftedToNow, zoomAt } from '../app/lib/chartView.ts';
@@ -228,6 +228,14 @@ assert.deepEqual(chartPoints, [{ time: 8 * 3600, value: 1.1 }, { time: 10 * 3600
 assert.equal(recentOnly(chartPoints, chartNow).length, 2, 'fresh history is kept');
 assert.equal(recentOnly(chartPoints, chartNow + 8 * 86400000).length, 0, 'history older than a week is dropped');
 assert.equal(recentOnly([], chartNow).length, 0, 'no history');
+assert.deepEqual(
+  inSource(
+    [{ timestamp: '7200000', avg: '130', open: '120', high: '140', low: '110', close: '130' }, { timestamp: '3600000', avg: '100', open: '100', high: '100', low: '100', close: '100' }],
+    [{ timestamp: '7200000', avg: '0.1', open: '0.1', high: '0.1', low: '0.1', close: '0.1' }]
+  ),
+  [{ timestamp: '7200000', avg: '1300', open: '1200', high: '1400', low: '1100', close: '1300' }],
+  'a share price in dollars becomes a price in the pay asset, and hours without a rate are dropped'
+);
 
 const earnSaver = 'GDZXXX7HSZTIH4BVQLCYFCBKXENNC7CPRM4SISZBSPRHC3X4HA3QKCKH';
 const lendingPool = venueFor({ project: 'blend-pools-v2', poolMeta: 'Fixed v2.1 Pool', symbol: 'USDC' });

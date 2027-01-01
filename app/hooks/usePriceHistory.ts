@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { SODAX_ISSUER, USDC } from "../lib/stellar/catalog.ts";
 import type { AssetRef } from "~/lib/stellar/types";
 
 export type PricePoint = { time: number; value: number };
@@ -7,12 +8,15 @@ export type PriceHistory = { status: "loading" | "ready" | "error"; points: Pric
 export type Resolution = "hour" | "day";
 
 type Bucket = { timestamp: string; avg: string; open: string; high: string; low: string; close: string };
-type Request = { horizon: string; asset: AssetRef | undefined; source: AssetRef; resolution: Resolution; enabled: boolean };
+type SharePrice = { t: number; o: string; h: string; l: string; c: string };
+type Request = { horizon: string; asset: AssetRef | undefined; source: AssetRef & { dollar?: boolean }; resolution: Resolution; enabled: boolean };
 
 export const RESOLUTION_MS: Record<Resolution, number> = { hour: 3600000, day: 86400000 };
 const BUCKETS = 200;
 const TIMEOUT_MS = 15000;
 const STALE_AFTER_SECONDS = 7 * 86400;
+const SHARE_PRICES = "https://api.hyperliquid.xyz/info";
+const SHARE_INTERVAL: Record<Resolution, string> = { hour: "1h", day: "1d" };
 const WAITING: PriceHistory = { status: "loading", points: [], candles: [] };
 
 function side(name: "base" | "counter", asset: AssetRef): string {
@@ -44,6 +48,35 @@ export function recentOnly(points: PricePoint[], now: number): PricePoint[] {
   return last && now / 1000 - last.time <= STALE_AFTER_SECONDS ? points : [];
 }
 
+export function inSource(shares: Bucket[], sourceDollars: Bucket[]): Bucket[] {
+  const dollars = new Map(sourceDollars.map((bucket) => [Number(bucket.timestamp), Number(bucket.avg)]));
+  return shares.flatMap((bucket) => {
+    const rate = dollars.get(Number(bucket.timestamp));
+    const priced = (value: string) => String(Number(value) / (rate as number));
+    return rate ? [{ timestamp: bucket.timestamp, avg: priced(bucket.avg), open: priced(bucket.open), high: priced(bucket.high), low: priced(bucket.low), close: priced(bucket.close) }] : [];
+  });
+}
+
+async function tradeBuckets(url: string): Promise<Bucket[]> {
+  const response = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+  if (!response.ok) throw new Error("Horizon responded " + response.status);
+  return ((await response.json()) as { _embedded: { records: Bucket[] } })._embedded.records;
+}
+
+async function shareBuckets(code: string, resolution: Resolution, now: number): Promise<Bucket[]> {
+  const response = await fetch(SHARE_PRICES, {
+    method: "POST", headers: { "Content-Type": "application/json" }, signal: AbortSignal.timeout(TIMEOUT_MS),
+    body: JSON.stringify({ type: "candleSnapshot", req: { coin: "xyz:" + code, interval: SHARE_INTERVAL[resolution], startTime: now - BUCKETS * RESOLUTION_MS[resolution], endTime: now } })
+  });
+  if (!response.ok) throw new Error("trade.xyz responded " + response.status);
+  return ((await response.json()) as SharePrice[]).map((candle) => ({ timestamp: String(candle.t), avg: candle.c, open: candle.o, high: candle.h, low: candle.l, close: candle.c })).reverse();
+}
+
+async function stockBuckets(horizon: string, code: string, source: Request["source"], resolution: Resolution): Promise<Bucket[]> {
+  const shares = shareBuckets(code, resolution, Date.now());
+  return source.dollar ? shares : inSource(await shares, await tradeBuckets(historyUrl(horizon, source, USDC, resolution)));
+}
+
 export function usePriceHistory({ horizon, asset, source, resolution, enabled }: Request): PriceHistory {
   const [history, setHistory] = useState<PriceHistory>(WAITING);
   const code = asset?.code;
@@ -53,16 +86,15 @@ export function usePriceHistory({ horizon, asset, source, resolution, enabled }:
     if (!enabled || !code || (code === source.code && issuer === source.issuer)) return;
     let cancelled = false;
     setHistory(WAITING);
-    fetch(historyUrl(horizon, { code, issuer: issuer || null }, source, resolution), { signal: AbortSignal.timeout(TIMEOUT_MS) })
-      .then((response) => (response.ok ? (response.json() as Promise<{ _embedded: { records: Bucket[] } }>) : Promise.reject(new Error("Horizon responded " + response.status))))
-      .then((body) => {
+    (issuer === SODAX_ISSUER ? stockBuckets(horizon, code, source, resolution) : tradeBuckets(historyUrl(horizon, { code, issuer: issuer || null }, source, resolution)))
+      .then((buckets) => {
         if (cancelled) return;
-        const points = recentOnly(toPoints(body._embedded.records, resolution, Date.now()), Date.now());
-        setHistory({ status: "ready", points, candles: points.length ? toCandles(body._embedded.records) : [] });
+        const points = recentOnly(toPoints(buckets, resolution, Date.now()), Date.now());
+        setHistory({ status: "ready", points, candles: points.length ? toCandles(buckets) : [] });
       })
       .catch(() => { if (!cancelled) setHistory({ status: "error", points: [], candles: [] }); });
     return () => { cancelled = true; };
-  }, [enabled, horizon, code, issuer, source.code, source.issuer, resolution]);
+  }, [enabled, horizon, code, issuer, source.code, source.issuer, source.dollar, resolution]);
 
   return history;
 }
