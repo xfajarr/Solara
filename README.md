@@ -36,6 +36,17 @@ No wallet and no money needed.
 
 You get a receipt on Stellar Expert, and the asset shows up in Holdings.
 
+## Proof
+
+| What | Where to check it |
+| --- | --- |
+| The app runs | https://solara.xfajarr-web3.workers.dev/app |
+| A bond bought on mainnet through Solara | [Receipt](https://stellar.expert/explorer/public/tx/9372694be889a924e934ed4171b692cf9410c3a6bbe1b47d43331ba72e586a2c): 10 XLM for 0.9874 USTRY, trustline added in the same transaction |
+| A stock token order on mainnet | [Order](https://stellar.expert/explorer/public/tx/a84469374b1899ac0418e6477b92483bc3eff6cb7f6ee2fb0c5905c4b0261005) and [delivery](https://stellar.expert/explorer/public/tx/8e7ae2a82e6555b8236c708eb32db7e4590ecb806d4c7254f1cc28ff614d8549): 10 XLM for 0.0076773 NVDA through SODAX |
+| A buy, a router swap and a Blend deposit on testnet | `pnpm testnet`, `pnpm testnet:router`, `pnpm testnet:earn` |
+| 229 offline assertions, with tamper tests | `pnpm check` |
+| Every claim next to the command that checks it | [`AGENTS.md`](AGENTS.md) |
+
 ## Android app
 
 **[Download Solara-0.3.0.apk](https://github.com/xfajarr/Solara/releases/download/mobile-v0.3.0/Solara-0.3.0.apk)** (46 MB, Android 7 or later, arm64). [Release notes](https://github.com/xfajarr/Solara/releases/tag/mobile-v0.3.0).
@@ -48,17 +59,37 @@ The code is in [`mobile/`](mobile) (Expo, React Native). It shares `app/lib` wit
 
 ## The problem
 
-Stellar carries tokenized government bonds, dollars that pay interest, gold and stock tokens. A person holding USDC has no single place to see which ones they can buy, what they would pay, and who issued them.
+People outside the United States already save in dollars on a blockchain. In a 2024 survey of 500 crypto users in each of Brazil, India, Indonesia, Nigeria and Turkey, 47% said saving money in dollars was one of their main goals for using stablecoins. In Nigeria it was 64% [1].
+
+A dollar stablecoin pays no interest. The safe asset that does, a US Treasury bill, is hard to reach from abroad: an account at TreasuryDirect needs a US Social Security number and a US address, and bids start at $100 [2][3].
+
+Tokenized assets remove that barrier. Real-world assets on Stellar grew from about $785 million to more than $5 billion during 2026 [4]: government bonds, dollars that pay interest, gold and stock tokens. But buying one still means knowing asset codes, issuer addresses, trustlines and which market has sellers. A person holding USDC has no single place to see what they can buy, what they would pay, and who issued it.
+
+1. Castle Island Ventures and Brevan Howard Digital, [Stablecoins: The Emerging Market Story](https://castleisland.vc/wp-content/uploads/2024/09/stablecoins_the_emerging_market_story_091224.pdf), September 2024.
+2. [31 CFR 363.11](https://www.law.cornell.edu/cfr/text/31/363.11), who may open a TreasuryDirect account.
+3. TreasuryDirect, [Buying a marketable security](https://www.treasurydirect.gov/marketable-securities/buying-a-marketable-security/).
+4. Stellar Development Foundation, [brief for Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail).
+
+## Who it is for
+
+A person who already holds USDC or XLM and wants to save in something steadier: a government bond, a dollar that pays interest, gold. They do not trade. They want to put a little away every week, from $2, and keep their own keys.
 
 ## What Solara does
 
 - **One sentence to buy.** "I want US bonds with 100 USDC." You see what you get before you connect a wallet.
-- **The better of two prices.** Every order is quoted on Stellar's built-in exchange and on the XOXNO router.
+- **The better of two prices, after fees.** Every order is quoted on Stellar's built-in exchange and on the XOXNO router. The review sheet shows every price that was compared.
 - **A fair-price check.** For bonds, the issuer's own value is shown next to the price you pay.
 - **A habit, not a one-off.** Repeat the same buy every week or month. Solara reminds you, you confirm.
 - **Your wallet, your keys.** Solara never holds your money. You sign every order yourself.
 
 Also inside: **Earn** (compare yearly rates and deposit into Blend, BLNT and Gami Labs), **Holdings**, and a **Pro** mode with a catalogue and price charts.
+
+## What is new
+
+- **It starts from the saver, not the trader.** Most Stellar apps show order books and asset codes, or sell one issuer's asset. Solara compares across issuers and markets in plain words.
+- **The issuer's own value next to the market price**, so you can see when you would overpay for a bond.
+- **One transaction** that adds the trustline, buys, and cancels itself if the price falls below the least you accept.
+- **Built on what reached Stellar in 2026**: tokenized assets at more than $5 billion, and Blend v2.1 for Earn [4].
 
 ## How a buy works
 
