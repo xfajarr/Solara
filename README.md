@@ -2,7 +2,7 @@
 
 <p align="center">
   <strong>Build wealth a little every week.</strong><br>
-  Buy tokenized stocks, bonds, gold and yield dollars on Stellar, from your own wallet, from $10.
+  Buy tokenized stocks, bonds, gold and yield dollars on Stellar, from your own wallet, from $2.
 </p>
 
 <p align="center">
