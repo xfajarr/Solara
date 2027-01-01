@@ -75,6 +75,8 @@ If you do not hold the asset yet, the trustline is added in the same transaction
 - **38 assets:** 6 bonds, 3 yield dollars, 12 stock tokens, 5 metals, 12 currencies. Each is checked against its issuer on Horizon and the issuer's `stellar.toml`.
 - **Live data:** quotes, prices, issuer bond values, pool rates and weekly volume. No sample data on mainnet screens.
 - **Your own wallet:** Freighter, LOBSTR, xBull and others through Stellar Wallets Kit.
+- **A bond purchase:** 10 XLM for 0.9874 USTRY on the Stellar exchange, with the trustline added in the same transaction. [First receipt](https://stellar.expert/explorer/public/tx/9372694be889a924e934ed4171b692cf9410c3a6bbe1b47d43331ba72e586a2c), [second receipt](https://stellar.expert/explorer/public/tx/ada34bf588880444873155201cc314dc24d073059f5b67dd5107581d80616cc4).
+- **A stock token order:** 10 XLM for 0.0076773 NVDA through SODAX. [Order](https://stellar.expert/explorer/public/tx/a84469374b1899ac0418e6477b92483bc3eff6cb7f6ee2fb0c5905c4b0261005), [delivery](https://stellar.expert/explorer/public/tx/8e7ae2a82e6555b8236c708eb32db7e4590ecb806d4c7254f1cc28ff614d8549).
 
 ### 🧪 Proven end to end on testnet
 
@@ -86,8 +88,8 @@ If you do not hold the asset yet, the trustline is added in the same transaction
 
 ### ⏳ Not done yet
 
-- No mainnet purchase or deposit is linked here yet. The mainnet path runs the same code as testnet.
-- Stock token orders are built and checked, but have never been executed. SODAX has no testnet.
+- No mainnet Earn deposit is linked here yet. Deposits run the same code as on testnet.
+- Stock token orders have run once on mainnet, for Nvidia. SODAX has no testnet, so they cannot be tried with play money.
 - Testnet mode buys a test token named SOLARA, because the real issuers are not on testnet.
 - Repeat buys are reminders. Nothing buys on its own.
 - Solara does not pay network fees for you, so the wallet needs a little XLM.
